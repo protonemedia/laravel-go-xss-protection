@@ -6,7 +6,7 @@ All notable changes to `laravel-go-xss-protection` will be documented in this fi
 
 The first beta of XSS Protection for Laravel Go. Releases before 1.0 may include breaking changes to its API.
 
-- Add the `CleanInput` middleware, which cleans query, form, JSON, and multipart input with the cleaning rules of voku/anti-xss, on a route or on every request.
+- Add the `CleanInput` middleware, which cleans query, form, JSON, and multipart input with the cleaning rules of voku/anti-xss 4.1.50, on a route or on every request.
 - Add the `Except`, `SkipWhen`, and `SkipKeyWhen` fields to skip keys and requests. The top-level password fields are always left alone.
 - Add `New` and `Package`, which read the `XSS_PROTECTION_*` environment variables, and `Config` and `DefaultConfig`, to replace malicious input with `nil` or the cleaned string, terminate the request with a `403`, dispatch the `MaliciousInputFound` event, or disallow file uploads.
 - Add the `Configure` and `AntiXSS` fields to change the settings for one registration.

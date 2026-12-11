@@ -6,6 +6,7 @@ package xssprotection
 // the bytes to a /u pattern.
 
 import (
+	"net"
 	"regexp"
 	"strconv"
 	"strings"
@@ -13,9 +14,10 @@ import (
 	"unicode/utf8"
 )
 
-// whitespace is the body of a character class that matches Unicode's White_Space characters, as
-// \s does in PCRE with the u flag. Go's own \s only matches ASCII whitespace.
-const whitespace = `\t\n\x{0B}\f\r \x{85}\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}`
+// whitespace is the body of a character class that matches what \s matches in PCRE with the u
+// flag: Unicode's White_Space characters, and U+180E, which PCRE keeps from older Unicode
+// versions. Go's own \s only matches ASCII whitespace.
+const whitespace = `\t\n\x{0B}\f\r \x{85}\x{A0}\x{1680}\x{180E}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}`
 
 // compile compiles a built-in pattern, with \s, \d and \w matching Unicode characters as they do
 // in PCRE with the u flag.
@@ -70,10 +72,10 @@ func unicodeClasses(pattern string) string {
 	return out.String()
 }
 
-// isWhitespace reports whether r is one of Unicode's White_Space characters.
+// isWhitespace reports whether \s matches r in PCRE with the u flag.
 func isWhitespace(r rune) bool {
 	switch r {
-	case '\t', '\n', '\v', '\f', '\r', ' ', 0x85, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000:
+	case '\t', '\n', '\v', '\f', '\r', ' ', 0x85, 0xA0, 0x1680, 0x180E, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000:
 		return true
 	}
 
@@ -595,12 +597,6 @@ func namedEntity(value string, start int) (string, bool, int) {
 	return decoded, ok, cursor
 }
 
-// isURLCharacter reports whether PHP's FILTER_SANITIZE_URL keeps the byte. filter_var(..,
-// FILTER_VALIDATE_URL) fails for any other byte, because sanitizing changes the length.
-func isURLCharacter(c byte) bool {
-	return isAlphanumeric(c) || strings.IndexByte("$-_.+!*'(),{}|\\^~[]`<>#%\";/?:@&=", c) >= 0
-}
-
 const base64Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 // base64DecodeStrict is PHP's strict base64_decode for the [\p{L}\d]+ runs that UTF-7 decoding
@@ -773,4 +769,416 @@ func nextRuneLength(s string, at int) int {
 	_, size := utf8.DecodeRuneInString(s[at:])
 
 	return size
+}
+
+// strspn is PHP's strspn($s, $accept, $from): the length of the run of bytes in accept.
+func strspn(s, accept string, from int) int {
+	i := from
+	for i < len(s) && strings.IndexByte(accept, s[i]) >= 0 {
+		i++
+	}
+
+	return i - from
+}
+
+// strcspn is PHP's strcspn($s, $reject, $from): the length of the run of bytes not in reject.
+func strcspn(s, reject string, from int) int {
+	if from >= len(s) {
+		return 0
+	}
+	if i := strings.IndexAny(s[from:], reject); i >= 0 {
+		return i
+	}
+
+	return len(s) - from
+}
+
+func isASCIILetter(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
+// htmlSpecialChars is PHP's htmlspecialchars($str, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401):
+// bytes that aren't valid UTF-8 become U+FFFD.
+func htmlSpecialChars(value string) string {
+	return strings.NewReplacer("&", "&amp;", `"`, "&quot;", "'", "&#039;", "<", "&lt;", ">", "&gt;").
+		Replace(strings.ToValidUTF8(value, "\ufffd"))
+}
+
+// terminateNumericReferences is preg_replace('/&#(?:[xX][0-9a-fA-F]++|[0-9]++)(?!;)/', '$0;'):
+// a numeric character reference without its ; gets one, so that removing the characters after
+// it can't extend it.
+func terminateNumericReferences(value string) string {
+	if !strings.Contains(value, "&#") {
+		return value
+	}
+
+	var out strings.Builder
+	last := 0
+	for i := 0; i+2 < len(value); i++ {
+		if value[i] != '&' || value[i+1] != '#' {
+			continue
+		}
+		start, digit := i+2, isDecimal
+		if value[start] == 'x' || value[start] == 'X' {
+			start, digit = start+1, isHex
+		}
+		end := start
+		for end < len(value) && digit(value[end]) {
+			end++
+		}
+		if end == start || end < len(value) && value[end] == ';' {
+			continue
+		}
+		out.WriteString(value[last:end])
+		out.WriteByte(';')
+		last = end
+		i = end - 1
+	}
+	if last == 0 {
+		return value
+	}
+
+	return out.String() + value[last:]
+}
+
+// removeInvisibleAndEncodedControls is voku's _remove_invisible_characters: remove the invisible
+// characters, then the URL-encoded control characters other than %09, %0A and %0D, also the ones
+// that only form once an inner one is gone. %0C, a form feed, becomes a space.
+func removeInvisibleAndEncodedControls(value string) string {
+	for {
+		before := value
+		value = removeInvisibleCharacters(value, false, false)
+		if !strings.Contains(value, "%0") && !strings.Contains(value, "%1") {
+			return value
+		}
+
+		stack := make([]byte, 0, len(value))
+		for i := range len(value) {
+			stack = append(stack, value[i])
+			n := len(stack)
+			if n < 3 || stack[n-3] != '%' {
+				continue
+			}
+			first, second := stack[n-2], stack[n-1]
+			if first == '0' && strings.IndexByte("012345678bcefBCEF", second) >= 0 || first == '1' && isHex(second) {
+				stack = stack[:n-3]
+				if first == '0' && (second == 'c' || second == 'C') {
+					stack = append(stack, ' ')
+				}
+			}
+		}
+		value = string(stack)
+		if value == before {
+			return value
+		}
+	}
+}
+
+// findHTMLTags is voku's _find_html_tags: the tags, a < and a letter up to the first > outside
+// quotes, where a quote may close at any later quote of its kind. It follows every way to read
+// the quotes at once, and remembers the states it was in at each byte, so it runs in linear time.
+func findHTMLTags(value string) [][2]int {
+	lastGT := strings.LastIndexByte(value, '>')
+	if lastGT < 0 {
+		return nil
+	}
+
+	var tags [][2]int
+	var visited []byte
+	cacheFrom, cacheTo := -1, -1
+	for position := 0; ; {
+		lt := strings.IndexByte(value[position:], '<')
+		if lt < 0 || position+lt >= lastGT {
+			break
+		}
+		start := position + lt
+		position = start + 1
+
+		c, size := utf8.DecodeRuneInString(value[position:])
+		if !isLetter(c) {
+			continue
+		}
+
+		cursor := position + size
+		if cursor < cacheFrom || cursor > cacheTo {
+			cacheFrom, cacheTo = cursor, cursor+strcspn(value, `>"'`, cursor)
+		}
+		next := cacheTo
+
+		reachable, openDouble, openSingle := true, false, false
+		end := -1
+		for next < len(value) {
+			if reachable && openDouble && openSingle {
+				// Every quote now keeps the next character reachable, so the tag ends at the next >.
+				if gt := strings.IndexByte(value[next:], '>'); gt >= 0 {
+					end = next + gt + 1
+				}
+				break
+			}
+
+			state := 0
+			if reachable {
+				state |= 4
+			}
+			if openDouble {
+				state |= 2
+			}
+			if openSingle {
+				state |= 1
+			}
+			bit := byte(1) << state
+			if visited == nil {
+				visited = make([]byte, len(value))
+			} else if visited[next]&bit != 0 {
+				break
+			}
+			visited[next] |= bit
+
+			switch value[next] {
+			case '>':
+				if reachable {
+					end = next + 1
+				}
+			case '"':
+				reachable, openDouble = openDouble, openDouble || reachable
+			default:
+				reachable, openSingle = openSingle, openSingle || reachable
+			}
+			if end >= 0 {
+				break
+			}
+			next += 1 + strcspn(value, `>"'`, next+1)
+		}
+
+		if end < 0 {
+			continue
+		}
+		tags = append(tags, [2]int{start, end})
+		position = end
+	}
+
+	return tags
+}
+
+// isValidURL is PHP's filter_var($url, FILTER_VALIDATE_URL) !== false, following php-src's
+// php_url_parse_ex2 and php_filter_validate_url.
+func isValidURL(value string) bool {
+	if value == "" || !allBytes(value, func(c byte) bool { return c > ' ' && c < 0x7F }) {
+		return false
+	}
+
+	u, ok := parseURL(value)
+	if !ok || u.scheme == nil {
+		return false
+	}
+	scheme := *u.scheme
+	if strings.EqualFold(scheme, "http") || strings.EqualFold(scheme, "https") {
+		if u.host == nil {
+			return false
+		}
+		host := *u.host
+		if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") && len(host) > 2 {
+			if ip := net.ParseIP(host[1 : len(host)-1]); ip == nil || !strings.Contains(host, ":") {
+				return false
+			}
+		} else if !isValidHostname(host) {
+			return false
+		}
+	}
+	if u.host == nil && scheme != "mailto" && scheme != "news" && scheme != "file" {
+		return false
+	}
+
+	return (u.user == nil || isValidUserinfo(*u.user)) && (u.pass == nil || isValidUserinfo(*u.pass))
+}
+
+type parsedURL struct {
+	scheme, host, user, pass *string
+}
+
+// parseURL is the part of php_url_parse_ex2 that finds the scheme, the user, the password and
+// the host. It reports false where parse_url returns false.
+func parseURL(value string) (parsedURL, bool) {
+	var u parsedURL
+	s, length := 0, len(value)
+	hasPort := false
+	ptr := func(v string) *string { return &v }
+
+	colon := strings.IndexByte(value, ':')
+	parsePort := func(e int) (string, bool) {
+		// Returns "host", "path" or "" (fail).
+		p := e + 1
+		pp := p
+		for pp < length && pp-p < 6 && isDecimal(value[pp]) {
+			pp++
+		}
+		switch {
+		case pp-p > 0 && pp-p < 6 && (pp == length || value[pp] == '/'):
+			port, _ := strconv.Atoi(value[p:pp])
+			if port > 65535 {
+				return "", false
+			}
+			hasPort = true
+			if s+1 < length && value[s] == '/' && value[s+1] == '/' {
+				s += 2
+			}
+
+			return "host", true
+		case p == pp && pp == length:
+			return "", false
+		case s+1 < length && value[s] == '/' && value[s+1] == '/':
+			s += 2
+
+			return "host", true
+		}
+
+		return "path", true
+	}
+
+	next := "path"
+	switch {
+	case colon > 0:
+		e := colon
+		valid := true
+		for p := 0; p < e; p++ {
+			c := value[p]
+			if !isAlphanumeric(c) && c != '+' && c != '.' && c != '-' {
+				valid = false
+				break
+			}
+		}
+		if !valid {
+			question := strings.IndexByte(value, '?')
+			switch {
+			case e+1 < length && question >= 0 && e < question:
+				var ok bool
+				if next, ok = parsePort(e); !ok {
+					return u, false
+				}
+			case s+1 < length && value[0] == '/' && value[1] == '/':
+				s += 2
+				next = "host"
+			}
+			break
+		}
+		if e+1 == length {
+			u.scheme = ptr(value[:e])
+
+			return u, true
+		}
+		if value[e+1] != '/' {
+			p := e + 1
+			for p < length && isDecimal(value[p]) {
+				p++
+			}
+			if (p == length || value[p] == '/') && p-e < 7 {
+				var ok bool
+				if next, ok = parsePort(e); !ok {
+					return u, false
+				}
+				break
+			}
+			u.scheme = ptr(value[:e])
+
+			return u, true
+		}
+		u.scheme = ptr(value[:e])
+		if e+2 < length && value[e+2] == '/' {
+			s = e + 3
+			if strings.EqualFold(*u.scheme, "file") && e+3 < length && value[e+3] == '/' {
+				return u, true
+			}
+			next = "host"
+		}
+	case colon == 0:
+		var ok bool
+		if next, ok = parsePort(colon); !ok {
+			return u, false
+		}
+	case s+1 < length && value[0] == '/' && value[1] == '/':
+		s += 2
+		next = "host"
+	}
+
+	if next != "host" {
+		return u, true
+	}
+
+	e := s + strcspn(value, "/?#", s)
+	if at := strings.LastIndexByte(value[s:e], '@'); at >= 0 {
+		at += s
+		if c := strings.IndexByte(value[s:at], ':'); c >= 0 {
+			u.user, u.pass = ptr(value[s:s+c]), ptr(value[s+c+1:at])
+		} else {
+			u.user = ptr(value[s:at])
+		}
+		s = at + 1
+	}
+
+	p := e
+	if !(s < length && value[s] == '[' && e > 0 && value[e-1] == ']') {
+		if c := strings.LastIndexByte(value[s:e], ':'); c >= 0 {
+			p = s + c
+			if !hasPort {
+				digits := value[p+1 : e]
+				if len(digits) > 5 {
+					return u, false
+				}
+				if digits != "" {
+					port, err := strconv.Atoi(digits)
+					if err != nil || port < 0 || port > 65535 {
+						return u, false
+					}
+				}
+			}
+		}
+	}
+	if p-s < 1 {
+		return u, false
+	}
+	u.host = ptr(value[s:p])
+
+	return u, true
+}
+
+// isValidHostname is php-src's _php_filter_validate_domain with FILTER_FLAG_HOSTNAME.
+func isValidHostname(host string) bool {
+	host = strings.TrimSuffix(host, ".")
+	if host == "" || len(host) > 253 || !isAlphanumeric(host[0]) {
+		return false
+	}
+	label := 1
+	for i := 0; i < len(host); i++ {
+		c := host[i]
+		last := i == len(host)-1
+		if c == '.' {
+			if last || host[i+1] == '.' || !isAlphanumeric(host[i-1]) || !isAlphanumeric(host[i+1]) {
+				return false
+			}
+			label = 1
+			continue
+		}
+		if label > 63 || !isAlphanumeric(c) && (c != '-' || last) {
+			return false
+		}
+		label++
+	}
+
+	return true
+}
+
+// isValidUserinfo is php-src's is_userinfo_valid.
+func isValidUserinfo(value string) bool {
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		switch {
+		case isAlphanumeric(c) || strings.IndexByte("-._~!$&'()*+,;=:", c) >= 0:
+		case c == '%' && i+2 < len(value) && isHex(value[i+1]) && isHex(value[i+2]):
+			i += 2
+		default:
+			return false
+		}
+	}
+
+	return true
 }

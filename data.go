@@ -1,4 +1,4 @@
-// Code generated from PHP 8.5.13, voku/anti-xss 4.1.42 and voku/portable-utf8. DO NOT EDIT.
+// Code generated from PHP 8.5.13, voku/anti-xss 4.1.50 and voku/portable-utf8. DO NOT EDIT.
 
 package xssprotection
 

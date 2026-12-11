@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -64,6 +66,10 @@ func TestTheCleanerMatchesPHPOnVokusCorpus(t *testing.T) {
 	cleaners := map[string]*xssprotection.AntiXSS{}
 	var failures []string
 	for _, c := range cases {
+		// voku takes evil attributes as patterns, such as foo\d+. The cleaner takes names.
+		if slices.ContainsFunc(c.AddEvilAttributes, func(name string) bool { return regexp.QuoteMeta(name) != name }) {
+			continue
+		}
 		key := fmt.Sprintf("%q %q %q %q %q %t", c.Replacement, c.AddEvilAttributes, c.RemoveEvilAttributes, c.AddEvilHTMLTags, c.RemoveEvilHTMLTags, c.Strip4ByteChars)
 		cleaner, ok := cleaners[key]
 		if !ok {
@@ -178,6 +184,35 @@ func TestEncodedAttacksAreDecodedAndRemoved(t *testing.T) {
 		output := cleaner.Clean(input)
 		if !cleaner.IsXSS(input) || strings.Contains(strings.ToLower(output), "<script") || strings.Contains(output, "alert(1)") {
 			t.Errorf("%q -> %q (xss found: %t)", input, output, cleaner.IsXSS(input))
+		}
+	}
+}
+
+// The rules voku/anti-xss added up to 4.1.50, with what PHP returns, for the -short run, which
+// skips the corpus.
+func TestTheCleanerFollowsVokusNewerRules(t *testing.T) {
+	cleaner := xssprotection.NewAntiXSS()
+
+	for _, c := range []struct {
+		input, want string
+		found       bool
+	}{
+		// Every on... attribute, also events that aren't on voku's list.
+		{`<div ongesturestart="alert(1)">x</div>`, "<div >x</div>", true},
+		// A script with an XML namespace prefix runs on XHTML pages.
+		{"<x:script>alert(1)</x:script>", "", true},
+		// Browsers decoding ISO-2022-JP drop the escape sequence, which makes this <script>.
+		{"<scr\x1B(Bipt>", "<scr(Bipt>", true},
+		// Browsers drop tabs in URLs, so this is data:.
+		{"<a href=\"da\tta:text/html;base64,PHNjcmlwdD4=\">x</a>", `<a href="PHNjcmlwdD4=">x</a>`, true},
+		{"javascript&colon;alert(1)", "(1)", true},
+		{"JavaScript: The Good Parts", "JavaScript: The Good Parts", false},
+		{`<div data-onclick="example" class="onboarding">x</div>`, `<div data-onclick="example" class="onboarding">x</div>`, false},
+		{"<o:Title>Report</o:Title>", "<o:Title>Report</o:Title>", false},
+		{"a < b\nsecond line", "a < b\nsecond line", false},
+	} {
+		if got, found := cleaner.Clean(c.input), cleaner.IsXSS(c.input); got != c.want || found != c.found {
+			t.Errorf("%q: got %q (xss found: %t), PHP returns %q (xss found: %t)", c.input, got, found, c.want, c.found)
 		}
 	}
 }

@@ -60,7 +60,7 @@ pnpm install --frozen-lockfile && pnpm docs:build
 
 - **Keep the guide's examples compiling** - The module in `examples/docs` compiles every Go example in `docs/`. A line that starts with `# ` compiles with the example but is hidden on the docs site, so use it to declare values the example needs instead of leaving the example uncompiled.
 
-- **Keep parity with the Laravel PHP package** - `parity_test.go` replays requests that were recorded from the PHP middleware, in `testdata/php_middleware.json`. Add a deliberate difference to `knownDifferences`, along with the docs page that explains it.
+- **Keep parity with the Laravel PHP package** - `parity_test.go` replays requests that were recorded from the PHP middleware, in `testdata/php_middleware.json`. Add a deliberate difference to `knownDifferences`, along with the docs page that explains it. `testdata/voku_corpus.json` and `testdata/benign.json` hold what voku/anti-xss returns on PHP. Record them again with `scripts/record-voku-corpus.php` when the module follows a newer voku/anti-xss release.
 
 - **Check that the tests can fail** - `python3 scripts/check-mutations.py scripts/mutations.json -- -short .` breaks one behaviour at a time, runs the tests and restores the file. Every mutation should be reported as killed. Add a mutation when you add a behaviour, and a test when one survives.
 
