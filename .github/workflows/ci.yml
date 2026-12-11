@@ -34,6 +34,9 @@ jobs:
               uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go.mod
+                  # The go directive names 1.27, so this installs its newest patch release instead of
+                  # the runner's cached one, which may lack security fixes in the standard library.
+                  check-latest: true
                   cache-dependency-path: '**/go.sum'
 
             - name: Check formatting
@@ -92,6 +95,9 @@ jobs:
               uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go.mod
+                  # The go directive names 1.27, so this installs its newest patch release instead of
+                  # the runner's cached one, which may lack security fixes in the standard library.
+                  check-latest: true
                   cache-dependency-path: '**/go.sum'
 
             - name: Select the newest go.laravel.com
@@ -135,6 +141,9 @@ jobs:
               uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
               with:
                   go-version-file: go.mod
+                  # The go directive names 1.27, so this installs its newest patch release instead of
+                  # the runner's cached one, which may lack security fixes in the standard library.
+                  check-latest: true
                   cache-dependency-path: '**/go.sum'
 
             - name: Check the module
