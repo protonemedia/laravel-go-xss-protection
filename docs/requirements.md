@@ -12,6 +12,8 @@ description: The PHP and Laravel versions, the Rust and Laravel Rust versions, a
 | Package | `protonemedia/laravel-xss-protection` | `laravel-xss-protection` | `github.com/protonemedia/laravel-go-xss-protection` |
 | Cleaning rules | [voku/anti-xss](https://github.com/voku/anti-xss) `~4.1.42` | [voku/anti-xss](https://github.com/voku/anti-xss) 4.1.42, built into the crate | [voku/anti-xss](https://github.com/voku/anti-xss) 4.1.42, built into the module |
 
+On Laravel PHP, Composer installs the newest 4.1 release of voku/anti-xss that `~4.1.42` allows, which is 4.1.50 today. Laravel Rust and Laravel Go clean with the rules of 4.1.42. The two releases clean some input differently. For example, 4.1.42 treats text with a `<` before a line break or a tab, such as `a < b` followed by a new line, as XSS, and 4.1.50 leaves it alone. To clean with the same rules on every framework, require `voku/anti-xss:4.1.42` in your Laravel PHP application.
+
 ## Release Status {#beta}
 
 Laravel XSS Protection's backends are at different stages, because the frameworks they run on are.
