@@ -37,11 +37,12 @@ Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed re
 
 ## Testing
 
-The module's tests run from the repository root. The module in `examples/docs` compiles the Laravel Go examples in the docs:
+The module's tests run from the repository root. The module in `examples/docs` compiles the Laravel Go examples in the docs, and the application in `examples/smoke` runs the middleware, the event, and the `Clean` function the way an application uses them:
 
 ```bash
 go test -race ./...
 go -C examples/docs test ./...
+go -C examples/smoke test ./...
 ```
 
 ## Security

@@ -42,22 +42,22 @@ jobs:
             - name: Check formatting
               run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
 
-            # The docs module and the archive check are modules of their own.
+            # The docs module, the smoke test application, and the archive check are modules of their own.
             - name: Check the module files
               run: |
-                  for module in . examples/docs scripts/check-module-archive; do
+                  for module in . examples/docs examples/smoke scripts/check-module-archive; do
                       (cd "$module" && go mod tidy -diff && go mod verify)
                   done
 
             - name: Run go vet
               run: |
-                  for module in . examples/docs scripts/check-module-archive; do
+                  for module in . examples/docs examples/smoke scripts/check-module-archive; do
                       (cd "$module" && go vet ./...)
                   done
 
             - name: Run staticcheck
               run: |
-                  for module in . examples/docs scripts/check-module-archive; do
+                  for module in . examples/docs examples/smoke scripts/check-module-archive; do
                       (cd "$module" && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...)
                   done
 
@@ -103,7 +103,7 @@ jobs:
             - name: Select the newest go.laravel.com
               if: matrix.upgrade
               run: |
-                  for module in . examples/docs; do
+                  for module in . examples/docs examples/smoke; do
                       (cd "$module" && go get go.laravel.com@latest && go mod tidy)
                   done
 
@@ -118,6 +118,10 @@ jobs:
             - name: Compile the examples in the docs
               working-directory: examples/docs
               run: go test ./...
+
+            - name: Run the smoke tests in an application
+              working-directory: examples/smoke
+              run: go test -race ./...
 
     vulnerabilities:
         name: Vulnerability Check
