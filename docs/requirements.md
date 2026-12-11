@@ -18,11 +18,11 @@ Laravel XSS Protection's backends are at different stages, because the framework
 
 On Laravel PHP, the package is stable. It's at version 1.x and follows semantic versioning, so a minor or patch release won't break your application.
 
-On Laravel Rust, the crate is in beta, at version 0.2.0-beta.1, like Laravel Rust itself, which is at version 0.3. Until the crate reaches 1.0, any 0.x release may change its API, its configuration, or how it cleans input. You should pin an exact version in your application's `Cargo.toml`, read the release notes, and run your tests before you upgrade:
+On Laravel Rust, the crate is in beta, at version 0.2.0-beta.2, like Laravel Rust itself, which is at version 0.3. Until the crate reaches 1.0, any 0.x release may change its API, its configuration, or how it cleans input. You should pin an exact version in your application's `Cargo.toml`, read the release notes, and run your tests before you upgrade:
 
 ```toml
 [dependencies]
-laravel-xss-protection = "=0.2.0-beta.1"
+laravel-xss-protection = "=0.2.0-beta.2"
 ```
 
 On Laravel Go, the module is in beta, at version v0.1.0-beta.1, like Laravel Go itself, which is at version 0.3. The same applies until the module reaches 1.0. Go records the exact version in your application's `go.mod` file, so an upgrade only happens when you run `go get` with a newer version:
