@@ -126,7 +126,41 @@ func ReportAttack(ctx context.Context, e xssprotection.MaliciousInputFound) erro
 
 :::
 
-These listeners run as the event is dispatched. On Laravel Rust, the event is queueable, so a named listener marked `#[listener(queued)]` may run on the queue instead. On Laravel Go, register a queued listener with `laravel.ListenQueued`, which builds a job from the event.
+These listeners run as the event is dispatched. On Laravel Rust, the event is queueable, so a named listener marked `#[listener(queued)]` may run on the queue instead. On Laravel Go, register a queued listener with `laravel.ListenQueued`. Its function builds a job from the event, and the queue stores the job's fields as JSON, so copy the values the work needs out of the event:
+
+```go
+package listeners
+
+import (
+	"context"
+	"log/slog"
+
+	xssprotection "github.com/protonemedia/laravel-go-xss-protection"
+	laravel "go.laravel.com"
+)
+
+var All = []laravel.Listener{
+	laravel.ListenQueued(QueueAttackReport),
+}
+
+type ReportAttack struct {
+	Keys []string
+	Path string
+	IP   string
+}
+
+func QueueAttackReport(e xssprotection.MaliciousInputFound) ReportAttack {
+	return ReportAttack{Keys: e.SanitizedKeys, Path: e.Path, IP: e.IP}
+}
+
+func (j ReportAttack) Handle(ctx context.Context) error {
+	slog.WarnContext(ctx, "Malicious input found.", "keys", j.Keys, "path", j.Path, "ip", j.IP)
+
+	return nil
+}
+```
+
+Copy the input maps into the job only when the work needs them, because they hold the password fields as the request sent them.
 
 ### What the Event Holds {#what-the-event-holds}
 

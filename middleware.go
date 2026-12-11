@@ -1,8 +1,11 @@
 package xssprotection
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +28,12 @@ import (
 //
 //	route.Post("/account", accounts.Store).Middleware(xssprotection.CleanInput{})
 //
+// Or append it to the web and api groups, to clean every request. When a route runs several
+// registrations, the one closest to the handler replaces the others, so a route's own
+// registration replaces its group's. A registration in the global middleware runs before routing
+// and always cleans, and the middleware logs a warning the first time a route's own registration
+// runs after it.
+//
 // Like the framework's TrimStrings, the middleware transforms input that's already read at once,
 // and later input as it's read. It reads the body before the handler only when it must act first:
 // to reject the request, to dispatch [MaliciousInputFound], to run SkipKeyWhen, or to look for
@@ -46,10 +55,62 @@ type CleanInput struct {
 	AntiXSS *AntiXSS
 }
 
+// passedKey holds how many of the route's registrations a request has passed without cleaning.
+type passedKey struct{}
+
+// cleanedGloballyKey marks a request that a global registration cleaned.
+type cleanedGloballyKey struct{}
+
+// warnedRoutes holds the routes warnAfterGlobal has warned about.
+var warnedRoutes sync.Map
+
+// warnAfterGlobal warns once per route that its own registration runs on input a global
+// registration already cleaned, so the route's settings can't keep what the global one removed.
+func warnAfterGlobal(r *web.Request) {
+	route := r.Route()
+	key := strings.Join(route.Methods, "|") + " " + route.Domain + route.URI
+	if _, warned := warnedRoutes.LoadOrStore(key, true); warned {
+		return
+	}
+
+	slog.WarnContext(r.Context(), "xssprotection: a global CleanInput cleaned the input before this route's own CleanInput, so the route's settings can't keep what the global one removed. Register the global CleanInput in the web or api group instead, where the route's registration replaces it.", "route", route.URI)
+}
+
+// middlewareName is the name the router gives CleanInput in a route's middleware list.
+var middlewareName = reflect.TypeFor[CleanInput]().PkgPath() + ".CleanInput"
+
+// registrationsOn counts the registrations on the request's route, which is the zero route
+// before routing.
+func registrationsOn(r *web.Request) int {
+	count := 0
+	for _, name := range r.Route().Middleware {
+		if name == middlewareName {
+			count++
+		}
+	}
+
+	return count
+}
+
 // Handle cleans the request's input and calls next, or rejects the request.
 func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
+	// A route may run several registrations, such as one in the api group and one on the route.
+	// Only the one closest to the handler cleans, so a route's own registration replaces its
+	// group's. Global registrations run before routing, so they always clean.
+	registered := registrationsOn(r)
+	if registered > 1 {
+		passed, _ := r.Value(passedKey{}).(int)
+		if passed++; passed < registered {
+			return next(r.WithContext(context.WithValue(r.Context(), passedKey{}, passed)))
+		}
+	}
 	if m.SkipWhen != nil && m.SkipWhen(r) {
 		return next(r)
+	}
+	if registered == 0 {
+		r = r.WithContext(context.WithValue(r.Context(), cleanedGloballyKey{}, true))
+	} else if r.Value(cleanedGloballyKey{}) != nil {
+		warnAfterGlobal(r)
 	}
 
 	cfg, antiXSS := DefaultConfig(), defaultAntiXSS

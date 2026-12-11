@@ -84,4 +84,4 @@ On both, the middleware looks for files in the multipart body before your handle
 
 On Laravel Rust, the check reads at most 16 MiB of the multipart body, boundaries included, which matches the default of the framework's `LimitUploads` middleware. A larger body gets a `413 Content Too Large` response, even on a route whose `LimitUploads` middleware allows more. The framework's own limits may reject a request first.
 
-On Laravel Go, the check reads the multipart body with the framework's own parser, so the route's request limits apply: by default 16 MiB and 20 files, and a larger form gets a `413` response. Registered globally, the middleware reads the body before a route's own `Limits` apply, so the default limits hold for every route.
+On Laravel Go, the check reads the multipart body with the framework's own parser, so the route's request limits apply: by default 16 MiB and 20 files, and a larger form gets a `413` response. Registered in `m.Global`, the middleware reads the body before a route's own `Limits` apply, so the default limits hold for every route.

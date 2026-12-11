@@ -118,5 +118,23 @@
         "file": "middleware.go",
         "old": "keys = append(keys, uploadKeys(item, join(strconv.Itoa(i)))...)",
         "new": "keys = append(keys, uploadKeys(item, join(strconv.Itoa(i+1)))...)"
+    },
+    {
+        "name": "outer registration cleans too",
+        "file": "middleware.go",
+        "old": "\tif registered > 1 {\n",
+        "new": "\tif registered > 1000 {\n"
+    },
+    {
+        "name": "no warning after global",
+        "file": "middleware.go",
+        "old": "\t} else if r.Value(cleanedGloballyKey{}) != nil {\n",
+        "new": "\t} else if r.Value(cleanedGloballyKey{}) == 1 {\n"
+    },
+    {
+        "name": "warning on every request",
+        "file": "middleware.go",
+        "old": "\tif _, warned := warnedRoutes.LoadOrStore(key, true); warned {\n",
+        "new": "\tif _, warned := warnedRoutes.LoadOrStore(key, true); warned && false {\n"
     }
 ]

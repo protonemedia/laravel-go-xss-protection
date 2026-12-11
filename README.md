@@ -23,7 +23,7 @@ The package requires Go 1.27 or higher and Laravel Go 0.3. Its package is named 
 route.Post("/account", accounts.Store).Middleware(xssprotection.CleanInput{})
 ```
 
-The [installation guide](https://protone.media/open-source-docs/laravel-xss-protection/installation) shows how to add the middleware to every request.
+The [middleware guide](https://protone.media/open-source-docs/laravel-xss-protection/usage/middleware) shows how to add the middleware to every request, in the `web` and `api` groups.
 
 ## Sponsor Us
 

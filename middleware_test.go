@@ -1,7 +1,9 @@
 package xssprotection_test
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
@@ -448,6 +450,76 @@ func TestTheMiddlewareWorksWithoutThePackage(t *testing.T) {
 	})
 
 	client.PostJSON("/api/echo", map[string]any{"key": malicious}).AssertJSONPath("input.key", nil)
+}
+
+func TestARoutesOwnRegistrationReplacesItsGroups(t *testing.T) {
+	client := laraveltest.New(t, laravel.Options{
+		Packages: []laravel.Package{xssprotection.New()},
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.API.Append(xssprotection.CleanInput{Except: []string{"html"}})
+		},
+		Routes: laravel.Routes{API: func(route *routing.Router, _ *config.Config) {
+			route.Post("/echo", echoInput)
+			route.Post("/strict", echoInput).Middleware(xssprotection.CleanInput{
+				Except:    []string{"snippet"},
+				Configure: func(cfg *xssprotection.Config) { cfg.TerminateRequestOnMaliciousInput = true },
+			})
+
+			scoped := route.Middleware(xssprotection.CleanInput{Except: []string{"bio"}})
+			scoped.Post("/scoped", echoInput)
+			scoped.Post("/scoped/route", echoInput).Middleware(xssprotection.CleanInput{Except: []string{"html"}})
+		}},
+	})
+
+	client.PostJSON("/api/echo", map[string]any{"html": malicious, "key": malicious}).
+		AssertJSONPath("input.html", malicious).
+		AssertJSONPath("input.key", nil)
+
+	client.PostJSON("/api/strict", map[string]any{"snippet": malicious}).
+		AssertOK().
+		AssertJSONPath("input.snippet", malicious)
+	client.PostJSON("/api/strict", map[string]any{"key": malicious}).AssertForbidden()
+	client.PostJSON("/api/strict", map[string]any{"html": malicious}).AssertForbidden()
+
+	client.PostJSON("/api/scoped", map[string]any{"html": malicious, "bio": malicious}).
+		AssertJSONPath("input.html", nil).
+		AssertJSONPath("input.bio", malicious)
+	client.PostJSON("/api/scoped/route", map[string]any{"html": malicious, "bio": malicious}).
+		AssertJSONPath("input.html", malicious).
+		AssertJSONPath("input.bio", nil)
+}
+
+func TestARouteRegistrationAfterAGlobalOneIsReportedOnce(t *testing.T) {
+	// An application makes its logger the default slog logger, which the warning goes to.
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	client := laraveltest.New(t, laravel.Options{
+		Middleware: func(m *laravel.Middleware, _ *config.Config) {
+			m.Global.Append(xssprotection.CleanInput{})
+		},
+		Routes: laravel.Routes{API: func(route *routing.Router, _ *config.Config) {
+			route.Post("/echo", echoInput)
+			route.Post("/stacked", echoInput).Middleware(xssprotection.CleanInput{Except: []string{"allow"}})
+		}},
+	})
+
+	client.PostJSON("/api/echo", map[string]any{"allow": malicious}).AssertJSONPath("input.allow", nil)
+	if strings.Contains(logs.String(), "global CleanInput") {
+		t.Fatalf("a route without its own registration was reported:\n%s", logs.String())
+	}
+
+	for range 2 {
+		client.PostJSON("/api/stacked", map[string]any{"allow": malicious}).AssertJSONPath("input.allow", nil)
+	}
+	if got := strings.Count(logs.String(), "xssprotection: a global CleanInput"); got != 1 {
+		t.Fatalf("want one warning, got %d:\n%s", got, logs.String())
+	}
+	if !strings.Contains(logs.String(), "route=/api/stacked") {
+		t.Fatalf("the warning doesn't name the route:\n%s", logs.String())
+	}
 }
 
 func TestItCanBeRegisteredGloballyReplacedAndRemoved(t *testing.T) {

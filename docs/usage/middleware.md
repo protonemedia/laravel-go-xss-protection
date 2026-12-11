@@ -57,7 +57,7 @@ The PHP route assumes an invokable `CreateAccountController`. The Rust route ass
 
 ### Global Middleware
 
-An application with many forms may register the middleware for every request instead. On Laravel PHP, append it in `bootstrap/app.php`. On Laravel Rust, append it in `src/app.rs`. On Laravel Go, append it in the `Middleware` option of `bootstrap/app.go`:
+An application with many forms may register the middleware for every request instead. On Laravel PHP, append it in `bootstrap/app.php`. On Laravel Rust, append it in `src/app.rs`. On Laravel Go, append it to the `web` and `api` groups in the `Middleware` option of `bootstrap/app.go`:
 
 ::: code-group
 
@@ -96,7 +96,8 @@ Application::configure().with_middleware(|middleware, _| {
 func Options() laravel.Options {
 	return laravel.Options{
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Global.Append(xssprotection.CleanInput{})
+			m.Web.Append(xssprotection.CleanInput{})
+			m.API.Append(xssprotection.CleanInput{})
 		},
 		// ...
 	}
@@ -121,7 +122,7 @@ Application::configure().with_middleware(|middleware, _| {
 
 To take the registration out instead, call `middleware.remove::<XssCleanInput>()` in the same callback.
 
-On Laravel Go, you may add the middleware to the `web` or `api` group with `m.Web.Append` or `m.API.Append` instead. The `Middleware` option runs after every package's, so `m.Replace` swaps an existing registration for one that's configured differently, and `m.Remove(xssprotection.CleanInput{})` takes it out:
+On Laravel Go, the `web` and `api` groups run after Laravel matches a route, so the middleware reads the body under the route's own `Limits`, and a [route's own registration](#combining-registrations) replaces the group's. You may also append it to `m.Global`, which runs before Laravel matches a route, also for requests that match no route. The `Middleware` option runs after every package's, so `m.Replace` swaps an existing registration for one that's configured differently, and `m.Remove(xssprotection.CleanInput{})` takes it out:
 
 ```go
 # package bootstrap
@@ -143,6 +144,32 @@ func Options() laravel.Options {
 }
 ```
 
+### Combining Registrations {#combining-registrations}
+
+A route may need other settings than the rest of the application, such as a field that holds code, or a stricter response to malicious input. On Laravel PHP and Laravel Rust, a registration on the route runs after a global or group registration, on input that one already cleaned. So the route's registration can't keep a field that the global one replaced, and it doesn't see the XSS that the global one removed.
+
+On Laravel Go, the registration closest to the handler replaces the others of the route: a registration on the route replaces the one of its router, and both replace the one of the `web` or `api` group. Give the route's registration every setting the route needs, because it doesn't inherit the group's:
+
+```go
+package routes
+
+import (
+	xssprotection "github.com/protonemedia/laravel-go-xss-protection"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+
+	"app/handlers/snippets"
+)
+
+func Web(route *routing.Router, cfg *config.Config) {
+	route.Post("/snippets", snippets.Store).Middleware(xssprotection.CleanInput{
+		Except: []string{"code"},
+	})
+}
+```
+
+A registration in `m.Global` runs before Laravel matches a route, so it can't step aside. It cleans the input first, as on Laravel PHP and Laravel Rust, and the middleware logs a warning the first time a route's own registration runs after it. Register the middleware in the groups when some routes need settings of their own.
+
 ## What the Middleware Cleans
 
 The middleware cleans every string in the input, including strings in arrays and nested objects. Booleans, numbers, and `null` are left alone. On Laravel Rust and Laravel Go, the input must be an object, such as a form or a JSON object, so a JSON body that's a list or a single value isn't cleaned.
@@ -161,4 +188,4 @@ On Laravel PHP, the middleware cleans the query string and the form or JSON inpu
 
 On Laravel Rust, the middleware cleans the input as it's read, as the framework's `TrimStrings` middleware does. Input that's already loaded is cleaned right away, and the query string and body are cleaned once they're read. The middleware reads the body before your handler only to [terminate the request](/configuration/terminating-the-request), [dispatch the event](/configuration/events), run a [`skip_key_when`](/usage/skipping#skipping-keys) callback, or [look for uploads](/configuration/file-uploads) that aren't allowed. A global middleware that reads the body does so under the global body limits, before a route's own `LimitUploads` or `LimitBody` middleware applies.
 
-On Laravel Go, the middleware works the same way, with the request's `Transform` method that the framework's `TrimStrings` middleware uses. It reads the body early in the same four cases, and a global middleware that does so reads it under the default request limits, before a route's own `Limits` apply. The input that `r.Bind`, `r.Validate`, and `r.Query` return is cleaned. The raw body, which `r.Body` and `r.JSON` read, stays as the client sent it.
+On Laravel Go, the middleware works the same way, with the request's `Transform` method that the framework's `TrimStrings` middleware uses. It reads the body early in the same four cases. In the `web` or `api` group, or on a route, it then reads the body under the route's `Limits`. Registered in `m.Global`, it reads the body under the default request limits, before a route's own `Limits` apply. The input that `r.Bind`, `r.Validate`, and `r.Query` return is cleaned. The raw body, which `r.Body` and `r.JSON` read, stays as the client sent it.

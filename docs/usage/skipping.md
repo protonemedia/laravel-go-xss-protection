@@ -44,7 +44,7 @@ Application::configure().with_middleware(|middleware, _| {
 func Options() laravel.Options {
 	return laravel.Options{
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Global.Append(xssprotection.CleanInput{
+			m.Web.Append(xssprotection.CleanInput{
 				SkipWhen: func(r *web.Request) bool {
 					return r.Is("admin/*")
 				},
@@ -105,7 +105,7 @@ Application::configure().with_middleware(|middleware, _| {
 func Options() laravel.Options {
 	return laravel.Options{
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Global.Append(xssprotection.CleanInput{})
+			m.Web.Append(xssprotection.CleanInput{})
 		},
 		// ...
 	}
@@ -155,7 +155,7 @@ Application::configure().with_middleware(|middleware, _| {
 func Options() laravel.Options {
 	return laravel.Options{
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Global.Append(xssprotection.CleanInput{
+			m.Web.Append(xssprotection.CleanInput{
 				SkipKeyWhen: func(key string, value any, r *web.Request) bool {
 					return strings.HasSuffix(key, "_html")
 				},
@@ -222,4 +222,4 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 :::
 
-On Laravel PHP, register the `App\Http\Middleware\CleanInput` class wherever you'd register `XssCleanInput`. On Laravel Rust, `XssCleanInput::except` returns the middleware itself, so you may register it on a route or globally. On Laravel Go, `xssprotection.CleanInput` with its `Except` field is the middleware too. A key in the list must match the full dot-notation key, so `post` doesn't skip `post.body`.
+On Laravel PHP, register the `App\Http\Middleware\CleanInput` class wherever you'd register `XssCleanInput`. On Laravel Rust, `XssCleanInput::except` returns the middleware itself, so you may register it on a route or globally. On Laravel Go, `xssprotection.CleanInput` with its `Except` field is the middleware too, and on a route it [replaces](/usage/middleware#combining-registrations) the registration of the route's group, so give it the group's other settings as well. A key in the list must match the full dot-notation key, so `post` doesn't skip `post.body`.
