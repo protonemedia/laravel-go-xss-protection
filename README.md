@@ -5,7 +5,7 @@
 
 XSS Protection for Laravel Go is middleware that protects your application against cross-site scripting (XSS). It sanitizes request input with the cleaning rules of voku/anti-xss, and it strips template tags such as `{{ .Name }}` from input as well.
 
-The package supports Laravel PHP, Laravel Rust, and Laravel Go. This repository holds the Laravel Go module, `github.com/protonemedia/laravel-go-xss-protection`. The Laravel PHP package is [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection), and the Laravel Rust crate is [`protonemedia/laravel-rust-xss-protection`](https://github.com/protonemedia/laravel-rust-xss-protection).
+The package supports Laravel PHP, Laravel Rust, and Laravel Go. This repository holds the Laravel Go module, `github.com/protonemedia/laravel-go-xss-protection`. The Laravel PHP package is [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection), which also holds the docs, and the Laravel Rust crate is [`protonemedia/laravel-rust-xss-protection`](https://github.com/protonemedia/laravel-rust-xss-protection).
 
 You may find the documentation at [https://protone.media/open-source-docs/laravel-xss-protection](https://protone.media/open-source-docs/laravel-xss-protection).
 
@@ -17,13 +17,7 @@ The module is in beta, so the command names its version:
 go get github.com/protonemedia/laravel-go-xss-protection@v0.1.0-beta.1
 ```
 
-The package requires Go 1.27 or higher and Laravel Go 0.3. Its package is named `xssprotection`. Add `xssprotection.New()` to the `Packages` of your application's options, then add the `CleanInput` middleware to the routes that handle forms:
-
-```go
-route.Post("/account", accounts.Store).Middleware(xssprotection.CleanInput{})
-```
-
-The [middleware guide](https://protone.media/open-source-docs/laravel-xss-protection/usage/middleware) shows how to add the middleware to every request, in the `web` and `api` groups.
+The package requires Go 1.27 or higher and Laravel Go 0.3. Add `xssprotection.New()` to the `Packages` of your application and the `CleanInput` middleware to your routes, as the [installation guide](https://protone.media/open-source-docs/laravel-xss-protection/installation) describes.
 
 ## Sponsor Us
 
@@ -37,11 +31,10 @@ Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed re
 
 ## Testing
 
-The module's tests run from the repository root. The module in `examples/docs` compiles the Laravel Go examples in the docs, and the application in `examples/smoke` runs the middleware, the event, and the `Clean` function the way an application uses them:
+The module's tests run from the repository root. The application in `examples/smoke` runs the middleware, the event, and the `Clean` function the way an application uses them:
 
 ```bash
 go test -race ./...
-go -C examples/docs test ./...
 go -C examples/smoke test ./...
 ```
 
