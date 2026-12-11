@@ -47,9 +47,7 @@ go vet ./...
 go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 go -C scripts/check-module-archive run .
 go test -race ./...
-go -C examples/docs test ./...
 go -C examples/smoke test ./...
-pnpm install --frozen-lockfile && pnpm docs:build
 ```
 
 `go test -short ./...` skips the voku/anti-xss corpus, for a quicker run while you work.
@@ -58,13 +56,13 @@ pnpm install --frozen-lockfile && pnpm docs:build
 
 - **Document every exported identifier** - Give every exported type, function, method, and field a doc comment. Keep secrets, such as password fields, out of the `String` and `LogValue` output of the event.
 
-- **Keep the guide's examples compiling** - The module in `examples/docs` compiles every Go example in `docs/`. A line that starts with `# ` compiles with the example but is hidden on the docs site, so use it to declare values the example needs instead of leaving the example uncompiled.
+- **Keep the guide's examples compiling** - The docs live in [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection), whose CI compiles every Go example in them against this module. A line that starts with `# ` compiles with the example but is hidden on the docs site, so use it to declare values the example needs instead of leaving the example uncompiled.
 
 - **Keep parity with the Laravel PHP package** - `parity_test.go` replays requests that were recorded from the PHP middleware, in `testdata/php_middleware.json`. Add a deliberate difference to `knownDifferences`, along with the docs page that explains it. `testdata/voku_corpus.json` and `testdata/benign.json` hold what voku/anti-xss returns on PHP. Record them again with `scripts/record-voku-corpus.php` when the module follows a newer voku/anti-xss release.
 
 - **Check that the tests can fail** - `python3 scripts/check-mutations.py scripts/mutations.json -- -short .` breaks one behaviour at a time, runs the tests and restores the file. Every mutation should be reported as killed. Add a mutation when you add a behaviour, and a test when one survives.
 
-- **Document any change in behaviour** - Make sure the `README.md`, the pages in `docs/` and the `CHANGELOG.md` are kept up-to-date.
+- **Document any change in behaviour** - Make sure the `README.md`, the `CHANGELOG.md` and the docs in `protonemedia/laravel-xss-protection` are kept up-to-date.
 
 - **Consider our release cycle** - We try to follow [SemVer v2.0.0](https://semver.org/). Randomly breaking public APIs is not an option. The module supports every `go.laravel.com` 0.3 release, and CI tests the lowest and newest of them.
 

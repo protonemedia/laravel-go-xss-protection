@@ -3,7 +3,6 @@ updates:
     - package-ecosystem: gomod
       directories:
           - /
-          - /examples/docs
           - /examples/smoke
           - /scripts/check-module-archive
       schedule:

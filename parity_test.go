@@ -43,7 +43,7 @@ type phpCase struct {
 // knownDifferences are the cases where the backends differ by design, with the docs page that
 // says so. Each must still differ, so a difference that goes away is noticed too.
 var knownDifferences = map[string]string{
-	"password fields": "Laravel Rust and Laravel Go leave the top-level password fields alone (docs/usage/skipping.md)",
+	"password fields": "Laravel Rust and Laravel Go leave the top-level password fields alone (https://protone.media/open-source-docs/laravel-xss-protection/usage/skipping)",
 }
 
 // echoQuery is the query parameters the fixture sends.
