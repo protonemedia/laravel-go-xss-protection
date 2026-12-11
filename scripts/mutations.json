@@ -1,0 +1,170 @@
+[
+    {
+        "name": "password fields cleaned",
+        "file": "event.go",
+        "old": "var passwordFields = []string{\"password\", \"password_confirmation\", \"current_password\"}",
+        "new": "var passwordFields = []string{\"_a\", \"_b\", \"_c\"}"
+    },
+    {
+        "name": "partial replacement by default",
+        "file": "xssprotection.go",
+        "old": "\t\tCompletelyReplaceMaliciousInput: true,\n",
+        "new": "\t\tCompletelyReplaceMaliciousInput: false,\n"
+    },
+    {
+        "name": "uploads disallowed by default",
+        "file": "xssprotection.go",
+        "old": "\t\tAllowFileUploads:                true,\n",
+        "new": "\t\tAllowFileUploads:                false,\n"
+    },
+    {
+        "name": "upload check off",
+        "file": "middleware.go",
+        "old": "checksFiles := !cfg.AllowFileUploads && isMultipart(r)",
+        "new": "checksFiles := false && isMultipart(r)"
+    },
+    {
+        "name": "except list ignored",
+        "file": "middleware.go",
+        "old": "|| slices.Contains(c.skipped, key) {",
+        "new": "{"
+    },
+    {
+        "name": "skipped uploads still rejected",
+        "file": "middleware.go",
+        "old": "files = slices.DeleteFunc(files, func(key string) bool { return slices.Contains(skipped, key) })",
+        "new": "_ = skipped"
+    },
+    {
+        "name": "terminate ignored",
+        "file": "middleware.go",
+        "old": "if cfg.TerminateRequestOnMaliciousInput && xssFound {",
+        "new": "if false && xssFound {"
+    },
+    {
+        "name": "terminate on uploads with the XSS message",
+        "file": "middleware.go",
+        "old": "xssFound := len(keys) > 0",
+        "new": "xssFound := len(keys) > 0 || len(files) > 0"
+    },
+    {
+        "name": "event never dispatched",
+        "file": "middleware.go",
+        "old": "if cfg.DispatchEventOnMaliciousInput {\n\t\tvar sanitizedBody",
+        "new": "if false {\n\t\tvar sanitizedBody"
+    },
+    {
+        "name": "query keys not reported",
+        "file": "middleware.go",
+        "old": "keys := cleaner.clean(sanitizedQuery)",
+        "new": "keys := []string(nil); cleaner.clean(sanitizedQuery)"
+    },
+    {
+        "name": "body wins over query reversed",
+        "file": "middleware.go",
+        "old": "for key, value := range body {\n\t\toriginal[key] = value\n\t}",
+        "new": "for key, value := range body {\n\t\tif _, ok := original[key]; !ok {\n\t\t\toriginal[key] = value\n\t\t}\n\t}"
+    },
+    {
+        "name": "configure per registration ignored",
+        "file": "middleware.go",
+        "old": "\t\tm.Configure(&cfg)\n",
+        "new": ""
+    },
+    {
+        "name": "own cleaner ignored",
+        "file": "middleware.go",
+        "old": "\t\tantiXSS = m.AntiXSS\n",
+        "new": ""
+    },
+    {
+        "name": "control characters kept",
+        "file": "xssprotection.go",
+        "old": "\t\toutput = removeControlCharacters(output)\n",
+        "new": ""
+    },
+    {
+        "name": "template tags always allowed",
+        "file": "xssprotection.go",
+        "old": "\tif tags != nil {\n\t\toutput = tags.Clean(output)",
+        "new": "\tif false {\n\t\toutput = tags.Clean(output)"
+    },
+    {
+        "name": "template tags stripped once",
+        "file": "templatetags.go",
+        "old": "\t\t\t\tchanged = true\n",
+        "new": ""
+    },
+    {
+        "name": "longer tags not first",
+        "file": "templatetags.go",
+        "old": "return cmp.Compare(len(b[0])+len(b[1]), len(a[0])+len(a[1]))",
+        "new": "return cmp.Compare(len(a[0])+len(a[1]), len(b[0])+len(b[1]))"
+    },
+    {
+        "name": "environment ignored",
+        "file": "xssprotection.go",
+        "old": "cfg.EvilTags = env.List(\"XSS_PROTECTION_EVIL_TAGS\")",
+        "new": "cfg.EvilTags = nil"
+    },
+    {
+        "name": "event redaction off",
+        "file": "event.go",
+        "old": "\t\t\tout[key] = \"[redacted]\"\n",
+        "new": ""
+    },
+    {
+        "name": "uploads count from 1",
+        "file": "middleware.go",
+        "old": "keys = append(keys, uploadKeys(item, join(strconv.Itoa(i)))...)",
+        "new": "keys = append(keys, uploadKeys(item, join(strconv.Itoa(i+1)))...)"
+    },
+    {
+        "name": "outer registration cleans too",
+        "file": "middleware.go",
+        "old": "\tif registered > 1 {\n",
+        "new": "\tif registered > 1000 {\n"
+    },
+    {
+        "name": "no warning after global",
+        "file": "middleware.go",
+        "old": "\t} else if r.Value(cleanedGloballyKey{}) != nil {\n",
+        "new": "\t} else if r.Value(cleanedGloballyKey{}) == 1 {\n"
+    },
+    {
+        "name": "warning on every request",
+        "file": "middleware.go",
+        "old": "\tif _, warned := warnedRoutes.LoadOrStore(key, true); warned {\n",
+        "new": "\tif _, warned := warnedRoutes.LoadOrStore(key, true); warned && false {\n"
+    },
+    {
+        "name": "unknown event handlers kept",
+        "file": "antixss.go",
+        "old": "\tif !strings.Contains(value, \"<\") || !eventHandlerQuickCheck.MatchString(value) {\n\t\treturn value\n\t}\n",
+        "new": "\treturn value\n"
+    },
+    {
+        "name": "namespaced scripts kept",
+        "file": "antixss.go",
+        "old": "(?:[\\p{L}_][\\p{L}\\p{N}_.-]*:)?script[^\\p{L}@]+(?:[^>]*)",
+        "new": "script[^\\p{L}@]+(?:[^>]*)"
+    },
+    {
+        "name": "ISO-2022-JP escapes ignored",
+        "file": "antixss.go",
+        "old": "\tif strings.Contains(input, \"\\x1B(\") || strings.Contains(input, \"\\x1B$\") {\n\t\tr.markFound()\n\t}\n",
+        "new": ""
+    },
+    {
+        "name": "prose after a colon removed",
+        "file": "antixss.go",
+        "old": "\t\t\tif !isProseAfterColon(value[candidate:]) {",
+        "new": "\t\t\tif true {"
+    },
+    {
+        "name": "text after a less-than sign before a line break encoded",
+        "file": "antixss.go",
+        "old": "]+[\\p{L}\\d\\s]*\\n?\\z`)",
+        "new": "]+\\p{L}*\\s*\\n?\\z`)"
+    }
+]

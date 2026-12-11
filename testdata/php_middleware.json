@@ -1,0 +1,476 @@
+[
+    {
+        "name": "benign text",
+        "request": {
+            "body": {
+                "comment": "Tom & Jerry say 5 > 3 and a < b"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": "Tom & Jerry say 5 > 3 and a < b"
+        },
+        "sanitized_keys": []
+    },
+    {
+        "name": "script tag",
+        "request": {
+            "body": {
+                "comment": "Hello <script>alert('xss')</script>world"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": null
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "image with an event handler",
+        "request": {
+            "body": {
+                "comment": "<img src=x onerror=alert(1)>"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": null
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "javascript link",
+        "request": {
+            "body": {
+                "comment": "<a href=\"javascript:alert(1)\">click</a>"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": null
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "url-encoded script",
+        "request": {
+            "body": {
+                "comment": "%3Cscript%3Ealert(1)%3C/script%3E"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": null
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "entity-encoded script",
+        "request": {
+            "body": {
+                "comment": "&lt;script&gt;alert(1)&lt;/script&gt;"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": null
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "safe markup",
+        "request": {
+            "body": {
+                "comment": "<b>bold</b> and <i>italic</i>"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": "<b>bold</b> and <i>italic</i>"
+        },
+        "sanitized_keys": []
+    },
+    {
+        "name": "nested input",
+        "request": {
+            "body": {
+                "user": {
+                    "name": "Taylor",
+                    "bio": "<script>alert('xss')</script>"
+                },
+                "tags": [
+                    "ok",
+                    "<img src=x onerror=alert(1)>"
+                ]
+            }
+        },
+        "status": 200,
+        "input": {
+            "user": {
+                "name": "Taylor",
+                "bio": null
+            },
+            "tags": [
+                "ok",
+                null
+            ]
+        },
+        "sanitized_keys": [
+            "user.bio",
+            "tags.1"
+        ]
+    },
+    {
+        "name": "scalars",
+        "request": {
+            "body": {
+                "active": true,
+                "count": 3,
+                "missing": null,
+                "name": "Taylor"
+            }
+        },
+        "status": 200,
+        "input": {
+            "active": true,
+            "count": 3,
+            "missing": null,
+            "name": "Taylor"
+        },
+        "sanitized_keys": []
+    },
+    {
+        "name": "password fields",
+        "request": {
+            "body": {
+                "password": "<script>alert('xss')</script>",
+                "password_confirmation": "<script>alert('xss')</script>",
+                "current_password": "<script>alert('xss')</script>",
+                "name": "<script>alert('xss')</script>"
+            }
+        },
+        "status": 200,
+        "input": {
+            "password": null,
+            "password_confirmation": null,
+            "current_password": null,
+            "name": null
+        },
+        "sanitized_keys": [
+            "password",
+            "password_confirmation",
+            "current_password",
+            "name"
+        ]
+    },
+    {
+        "name": "nested password",
+        "request": {
+            "body": {
+                "user": {
+                    "password": "<script>alert('xss')</script>"
+                }
+            }
+        },
+        "status": 200,
+        "input": {
+            "user": {
+                "password": null
+            }
+        },
+        "sanitized_keys": [
+            "user.password"
+        ]
+    },
+    {
+        "name": "control characters",
+        "request": {
+            "body": {
+                "a": "Hello\u0000World",
+                "b": "tab\tkept",
+                "c": "line\nbreak"
+            }
+        },
+        "status": 200,
+        "input": {
+            "a": null,
+            "b": "tab\tkept",
+            "c": "line\nbreak"
+        },
+        "sanitized_keys": [
+            "a"
+        ]
+    },
+    {
+        "name": "blade echo",
+        "request": {
+            "body": {
+                "a": "{{ $name }}",
+                "b": "Hi {!! $name !!}!",
+                "c": "{{{ $name }}}",
+                "d": "@{{ $name }}"
+            }
+        },
+        "status": 200,
+        "input": {
+            "a": null,
+            "b": null,
+            "c": null,
+            "d": null
+        },
+        "sanitized_keys": [
+            "a",
+            "b",
+            "c",
+            "d"
+        ]
+    },
+    {
+        "name": "repeated identical echo",
+        "request": {
+            "body": {
+                "a": "{{ $a }} and {{ $a }}"
+            }
+        },
+        "status": 200,
+        "input": {
+            "a": null
+        },
+        "sanitized_keys": [
+            "a"
+        ]
+    },
+    {
+        "name": "control characters beside xss",
+        "request": {
+            "body": {
+                "a": "Hello\u0000<script>alert('xss')</script>world",
+                "b": "%01<script>alert('xss')</script>x",
+                "c": "zero​width<script>alert('xss')</script>",
+                "d": "&#1;<script>alert('xss')</script>x",
+                "e": "del<script>alert('xss')</script>",
+                "f": "tab\u000b<script>alert('xss')</script>",
+                "g": "%2501<script>alert('xss')</script>"
+            },
+            "options": {
+                "completely_replace_malicious_input": false
+            }
+        },
+        "status": 200,
+        "input": {
+            "a": "Helloworld",
+            "b": "x",
+            "c": "zero width",
+            "d": "&#1;x",
+            "e": "del",
+            "f": "tab\t",
+            "g": ""
+        },
+        "sanitized_keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g"
+        ]
+    },
+    {
+        "name": "allowed blade echo",
+        "request": {
+            "body": {
+                "a": "Hi {{ $name }}!"
+            },
+            "options": {
+                "allow_blade_echoes": true
+            }
+        },
+        "status": 200,
+        "input": {
+            "a": "Hi {{ $name }}!"
+        },
+        "sanitized_keys": []
+    },
+    {
+        "name": "partial replacement",
+        "request": {
+            "body": {
+                "comment": "Hello <script>alert('xss')</script>world",
+                "tags": [
+                    "<b onclick=\"x()\">hi</b>"
+                ]
+            },
+            "options": {
+                "completely_replace_malicious_input": false
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": "Hello world",
+            "tags": [
+                "<b >hi</b>"
+            ]
+        },
+        "sanitized_keys": [
+            "comment",
+            "tags.0"
+        ]
+    },
+    {
+        "name": "replacement string",
+        "request": {
+            "body": {
+                "comment": "<a href=\"javascript:alert(1)\">click</a>"
+            },
+            "options": {
+                "completely_replace_malicious_input": false,
+                "replacement": "[removed]"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": "<a href=\"[removed](1)\">click</a>"
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "replacement with a control character",
+        "request": {
+            "body": {
+                "comment": "<a href=\"javascript:alert(1)\">click</a>"
+            },
+            "options": {
+                "completely_replace_malicious_input": false,
+                "replacement": "\u0001"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": "<a href=\"(1)\">click</a>"
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "skipped keys",
+        "request": {
+            "body": {
+                "intro_html": "<script>alert('xss')</script>",
+                "intro": "<script>alert('xss')</script>"
+            },
+            "skip_html_keys": true
+        },
+        "status": 200,
+        "input": {
+            "intro_html": "<script>alert('xss')</script>",
+            "intro": null
+        },
+        "sanitized_keys": [
+            "intro"
+        ]
+    },
+    {
+        "name": "form encoding",
+        "request": {
+            "body": {
+                "comment": "Hello <script>alert('xss')</script>world",
+                "user": {
+                    "bio": "<img src=x onerror=alert(1)>"
+                }
+            },
+            "form": true
+        },
+        "status": 200,
+        "input": {
+            "comment": null,
+            "user": {
+                "bio": null
+            }
+        },
+        "sanitized_keys": [
+            "comment",
+            "user.bio"
+        ]
+    },
+    {
+        "name": "query string",
+        "request": {
+            "query": {
+                "search": "<script>alert('xss')</script>",
+                "page": "2"
+            }
+        },
+        "status": 200,
+        "input": {
+            "search": null,
+            "page": "2"
+        },
+        "sanitized_keys": [
+            "search"
+        ]
+    },
+    {
+        "name": "body wins over query",
+        "request": {
+            "body": {
+                "search": "body"
+            },
+            "query": {
+                "search": "<script>alert('xss')</script>"
+            }
+        },
+        "status": 200,
+        "input": {
+            "search": "body"
+        },
+        "sanitized_keys": [
+            "search"
+        ]
+    },
+    {
+        "name": "terminated request",
+        "request": {
+            "body": {
+                "comment": "<script>alert('xss')</script>"
+            },
+            "options": {
+                "terminate_request_on_malicious_input": true
+            }
+        },
+        "status": 403,
+        "input": null,
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "benign terminated request",
+        "request": {
+            "body": {
+                "comment": "hello"
+            },
+            "options": {
+                "terminate_request_on_malicious_input": true
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": "hello"
+        },
+        "sanitized_keys": []
+    }
+]
