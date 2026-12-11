@@ -1,0 +1,389 @@
+package xssprotection
+
+import (
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+
+	"go.laravel.com/event"
+	"go.laravel.com/web"
+)
+
+// CleanInput is the middleware that removes cross-site scripting from request input.
+//
+// Every string in the query string and in form, JSON and multipart input runs through
+// [AntiXSS], including strings in nested lists and objects. The middleware also strips template
+// tags and invisible control characters. By default a changed string becomes nil. Booleans,
+// numbers and nil are left alone, and so are the top-level password, password_confirmation and
+// current_password fields.
+//
+// The package's [Config] sets the options, and Configure changes them for one registration.
+// Attach the middleware to the routes that handle forms:
+//
+//	route.Post("/account", accounts.Store).Middleware(xssprotection.CleanInput{})
+//
+// Like the framework's TrimStrings, the middleware transforms input that's already read at once,
+// and later input as it's read. It reads the body before the handler only when it must act first:
+// to reject the request, to dispatch [MaliciousInputFound], to run SkipKeyWhen, or to look for
+// uploads that aren't allowed. Input the middleware cleans is what r.Bind, r.Validate and r.Query
+// return. The raw body, which r.Body and r.JSON read, stays as the client sent it.
+type CleanInput struct {
+	// Except lists the dot-notation keys to leave alone, such as bio or post.body. A key must
+	// match in full, so post doesn't skip post.body.
+	Except []string
+	// SkipWhen skips the requests it accepts, such as the requests to an admin area.
+	SkipWhen func(r *web.Request) bool
+	// SkipKeyWhen leaves a field alone when it accepts the field's dot-notation key, its value,
+	// and the request. The upload check passes nil for a file's key. The callback needs every
+	// value before the handler runs, so the middleware reads the body first.
+	SkipKeyWhen func(key string, value any, r *web.Request) bool
+	// Configure changes the package's settings for this registration.
+	Configure func(cfg *Config)
+	// AntiXSS cleans with this cleaner instead of the one the settings describe.
+	AntiXSS *AntiXSS
+}
+
+// Handle cleans the request's input and calls next, or rejects the request.
+func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
+	if m.SkipWhen != nil && m.SkipWhen(r) {
+		return next(r)
+	}
+
+	cfg, antiXSS := DefaultConfig(), defaultAntiXSS
+	if service := installedIn(r); service != nil {
+		cfg, antiXSS = service.config, service.antiXSS
+	}
+	if m.Configure != nil {
+		cfg = cfg.clone()
+		m.Configure(&cfg)
+		antiXSS = cfg.AntiXSS()
+	}
+	if m.AntiXSS != nil {
+		antiXSS = m.AntiXSS
+	}
+	cleaner := &inputCleaner{antiXSS: antiXSS, skipped: m.Except, completelyReplace: cfg.CompletelyReplaceMaliciousInput}
+	if !cfg.AllowTemplateTags {
+		cleaner.templateTags = cfg.TemplateTags
+	}
+
+	// A global middleware that reads the body reads it under the default request limits, before
+	// a route's own limits apply. So the body is only read here when something must happen before
+	// the handler runs. Otherwise the cleaner runs as an input transform, as TrimStrings does,
+	// when the request reads its input.
+	checksFiles := !cfg.AllowFileUploads && isMultipart(r)
+	eager := cfg.TerminateRequestOnMaliciousInput || cfg.DispatchEventOnMaliciousInput || m.SkipKeyWhen != nil || checksFiles
+	if !eager {
+		r.Transform(cleaner.transform)
+
+		return next(r)
+	}
+
+	if err := r.ParseInput(); err != nil {
+		return web.Fail(err)
+	}
+	var body map[string]any
+	if err := r.BindInto(&body); err != nil {
+		return web.Fail(err)
+	}
+	// Binding shares nested values with the request's input, which the cleaner changes in place.
+	body = deepCopy(body).(map[string]any)
+
+	// Uploads sit in the body next to its fields. They're listed, then left out of the input.
+	var files []string
+	if checksFiles {
+		files = uploadKeys(body, "")
+	}
+	removeUploads(body)
+
+	original := queryInput(r.URL.Query())
+	for key, value := range body {
+		original[key] = value
+	}
+
+	skipped := slices.Clone(m.Except)
+	if m.SkipKeyWhen != nil {
+		eachLeaf(original, "", func(key string, value any) {
+			if m.SkipKeyWhen(key, value, r) {
+				skipped = append(skipped, key)
+			}
+		})
+		for _, key := range files {
+			if m.SkipKeyWhen(key, nil, r) {
+				skipped = append(skipped, key)
+			}
+		}
+	}
+	files = slices.DeleteFunc(files, func(key string) bool { return slices.Contains(skipped, key) })
+	cleaner.skipped = skipped
+
+	// The query string is parsed on demand, so the transform runs on it when the request reads
+	// it. The transform reports the keys of the body it cleans now; the query's come from a copy.
+	sanitizedQuery := deepCopy(queryInput(r.URL.Query())).(map[string]any)
+	keys := cleaner.clean(sanitizedQuery)
+	cleaner.record = true
+	r.Transform(cleaner.transform)
+	cleaner.mu.Lock()
+	cleaner.record = false
+	keys = append(keys, cleaner.recorded...)
+	cleaner.mu.Unlock()
+	slices.Sort(keys)
+	keys = slices.Compact(keys)
+
+	// A file can't be taken out of a request, so a request with files that aren't allowed is
+	// rejected rather than passed on with the files still attached.
+	xssFound := len(keys) > 0
+	keys = append(keys, files...)
+	if len(keys) == 0 {
+		return next(r)
+	}
+
+	if cfg.DispatchEventOnMaliciousInput {
+		var sanitizedBody map[string]any
+		if err := r.BindInto(&sanitizedBody); err != nil {
+			return web.Fail(err)
+		}
+		sanitizedBody = deepCopy(sanitizedBody).(map[string]any)
+		removeUploads(sanitizedBody)
+		for key, value := range sanitizedBody {
+			sanitizedQuery[key] = value
+		}
+
+		err := event.Dispatch(r, MaliciousInputFound{
+			SanitizedKeys:  keys,
+			OriginalInput:  original,
+			SanitizedInput: sanitizedQuery,
+			Method:         r.Method,
+			Path:           r.URL.Path,
+			IP:             r.IP(),
+		})
+		if err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	if cfg.TerminateRequestOnMaliciousInput && xssFound {
+		return web.Abortf(http.StatusForbidden, "Malicious input found.")
+	}
+	if len(files) > 0 {
+		return web.Abortf(http.StatusForbidden, "File uploads are not allowed.")
+	}
+
+	return next(r)
+}
+
+// inputCleaner is the transform the middleware registers.
+type inputCleaner struct {
+	antiXSS           *AntiXSS
+	templateTags      *TemplateTags
+	skipped           []string
+	completelyReplace bool
+
+	mu       sync.Mutex
+	record   bool
+	recorded []string
+}
+
+// transform cleans one value of the input, by its dot-notation key.
+func (c *inputCleaner) transform(key string, value any) any {
+	text, ok := value.(string)
+	if !ok || slices.Contains(passwordFields, key) || slices.Contains(c.skipped, key) {
+		return value
+	}
+
+	cleaned := cleanString(c.antiXSS, c.templateTags, text)
+	if cleaned == text {
+		return value
+	}
+
+	c.mu.Lock()
+	if c.record {
+		c.recorded = append(c.recorded, key)
+	}
+	c.mu.Unlock()
+
+	if c.completelyReplace {
+		return nil
+	}
+
+	return cleaned
+}
+
+// clean cleans every string of input in place, and returns the keys that changed.
+func (c *inputCleaner) clean(input map[string]any) []string {
+	var keys []string
+	var walk func(value any, key string) any
+	walk = func(value any, key string) any {
+		switch value := value.(type) {
+		case map[string]any:
+			for k, v := range value {
+				value[k] = walk(v, key+"."+k)
+			}
+
+			return value
+		case []any:
+			for i, v := range value {
+				value[i] = walk(v, key+"."+strconv.Itoa(i))
+			}
+
+			return value
+		}
+		cleaned := c.transform(key, value)
+		if cleaned != value {
+			keys = append(keys, key)
+		}
+
+		return cleaned
+	}
+	for key, value := range input {
+		input[key] = walk(value, key)
+	}
+
+	return keys
+}
+
+func isMultipart(r *web.Request) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type"))), "multipart/")
+}
+
+// uploadKeys returns the dot-notation keys of the uploads in input: photos.0 for the first file of
+// photos[], and user.avatar for user[avatar].
+func uploadKeys(value any, key string) []string {
+	join := func(child string) string {
+		if key == "" {
+			return child
+		}
+
+		return key + "." + child
+	}
+
+	var keys []string
+	switch value := value.(type) {
+	case *web.Upload:
+		keys = append(keys, key)
+	case []any:
+		for i, item := range value {
+			keys = append(keys, uploadKeys(item, join(strconv.Itoa(i)))...)
+		}
+	case map[string]any:
+		for child, item := range value {
+			keys = append(keys, uploadKeys(item, join(child))...)
+		}
+	}
+	slices.Sort(keys)
+
+	return keys
+}
+
+// removeUploads takes the uploads out of input.
+func removeUploads(input map[string]any) {
+	for key, value := range input {
+		switch value := value.(type) {
+		case *web.Upload:
+			delete(input, key)
+		case map[string]any:
+			removeUploads(value)
+		case []any:
+			input[key] = slices.DeleteFunc(value, func(item any) bool {
+				_, upload := item.(*web.Upload)
+
+				return upload
+			})
+		}
+	}
+}
+
+// queryInput nests the query string's parameters as the framework reads them: filter[name]
+// becomes filter.name, and tags[] a list.
+func queryInput(query url.Values) map[string]any {
+	input := map[string]any{}
+	for name, values := range query {
+		for _, value := range values {
+			first, rest, _ := strings.Cut(name, "[")
+			segments := []string{first}
+			for rest != "" {
+				segment, after, ok := strings.Cut(rest, "]")
+				if !ok {
+					break
+				}
+				segments = append(segments, segment)
+				rest = strings.TrimPrefix(after, "[")
+			}
+			insert(input, segments, value)
+		}
+	}
+
+	return input
+}
+
+func insert(object map[string]any, segments []string, value string) {
+	if len(segments) == 0 || segments[0] == "" {
+		return
+	}
+	first, rest := segments[0], segments[1:]
+	if len(rest) == 0 {
+		object[first] = value
+
+		return
+	}
+	if rest[0] == "" {
+		items, _ := object[first].([]any)
+		if len(rest) == 1 {
+			object[first] = append(items, value)
+		}
+
+		return
+	}
+	nested, ok := object[first].(map[string]any)
+	if !ok {
+		nested = map[string]any{}
+		object[first] = nested
+	}
+	insert(nested, rest, value)
+}
+
+func deepCopy(value any) any {
+	switch value := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(value))
+		for key, item := range value {
+			out[key] = deepCopy(item)
+		}
+
+		return out
+	case []any:
+		out := make([]any, len(value))
+		for i, item := range value {
+			out[i] = deepCopy(item)
+		}
+
+		return out
+	}
+
+	return value
+}
+
+func eachLeaf(value any, key string, visit func(key string, value any)) {
+	join := func(child string) string {
+		if key == "" {
+			return child
+		}
+
+		return key + "." + child
+	}
+
+	switch value := value.(type) {
+	case map[string]any:
+		for child, item := range value {
+			eachLeaf(item, join(child), visit)
+		}
+	case []any:
+		for i, item := range value {
+			eachLeaf(item, join(strconv.Itoa(i)), visit)
+		}
+	default:
+		visit(key, value)
+	}
+}

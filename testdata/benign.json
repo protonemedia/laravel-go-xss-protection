@@ -1,0 +1,1392 @@
+[
+ {
+  "input": "a < b",
+  "php_output": "a < b",
+  "xss_found": false
+ },
+ {
+  "input": "5 > 3",
+  "php_output": "5 > 3",
+  "xss_found": false
+ },
+ {
+  "input": "Tom & Jerry",
+  "php_output": "Tom & Jerry",
+  "xss_found": false
+ },
+ {
+  "input": "a < b and c > d",
+  "php_output": "a < b and c > d",
+  "xss_found": false
+ },
+ {
+  "input": "x <= y",
+  "php_output": "x <= y",
+  "xss_found": false
+ },
+ {
+  "input": "x >= y",
+  "php_output": "x >= y",
+  "xss_found": false
+ },
+ {
+  "input": "a<b",
+  "php_output": "a&lt;b",
+  "xss_found": true
+ },
+ {
+  "input": "1<2",
+  "php_output": "1<2",
+  "xss_found": false
+ },
+ {
+  "input": "2>1",
+  "php_output": "2>1",
+  "xss_found": false
+ },
+ {
+  "input": "->",
+  "php_output": "->",
+  "xss_found": false
+ },
+ {
+  "input": "<-",
+  "php_output": "&lt;-",
+  "xss_found": true
+ },
+ {
+  "input": "<=>",
+  "php_output": "&lt;=&gt;",
+  "xss_found": true
+ },
+ {
+  "input": "=>",
+  "php_output": "=>",
+  "xss_found": false
+ },
+ {
+  "input": "a < b & c",
+  "php_output": "a &lt; b & c",
+  "xss_found": true
+ },
+ {
+  "input": "1 < 2 > 0",
+  "php_output": "1 &lt; 2 &gt; 0",
+  "xss_found": true
+ },
+ {
+  "input": "if (a<b && c>d) {}",
+  "php_output": "if (a<b && c>d) {}",
+  "xss_found": false
+ },
+ {
+  "input": "a << b",
+  "php_output": "a &lt;&lt; b",
+  "xss_found": true
+ },
+ {
+  "input": "a >> b",
+  "php_output": "a >> b",
+  "xss_found": false
+ },
+ {
+  "input": "<3",
+  "php_output": "<3",
+  "xss_found": false
+ },
+ {
+  "input": "I <3 you",
+  "php_output": "I <3 you",
+  "xss_found": false
+ },
+ {
+  "input": "x <3 y",
+  "php_output": "x <3 y",
+  "xss_found": false
+ },
+ {
+  "input": "< 1 year",
+  "php_output": "< 1 year",
+  "xss_found": false
+ },
+ {
+  "input": "< $2.20",
+  "php_output": "< $2.20",
+  "xss_found": false
+ },
+ {
+  "input": "price < €5",
+  "php_output": "price < €5",
+  "xss_found": false
+ },
+ {
+  "input": "AT&T",
+  "php_output": "AT&T",
+  "xss_found": false
+ },
+ {
+  "input": "Q&A",
+  "php_output": "Q&A",
+  "xss_found": false
+ },
+ {
+  "input": "R&D",
+  "php_output": "R&D",
+  "xss_found": false
+ },
+ {
+  "input": "Fish & Chips",
+  "php_output": "Fish & Chips",
+  "xss_found": false
+ },
+ {
+  "input": "&",
+  "php_output": "&",
+  "xss_found": false
+ },
+ {
+  "input": "&&",
+  "php_output": "&&",
+  "xss_found": false
+ },
+ {
+  "input": "& more",
+  "php_output": "& more",
+  "xss_found": false
+ },
+ {
+  "input": "&amp;",
+  "php_output": "&amp;",
+  "xss_found": false
+ },
+ {
+  "input": "&lt;",
+  "php_output": "&lt;",
+  "xss_found": false
+ },
+ {
+  "input": "&gt;",
+  "php_output": "&gt;",
+  "xss_found": false
+ },
+ {
+  "input": "&nbsp;",
+  "php_output": "&nbsp;",
+  "xss_found": false
+ },
+ {
+  "input": "&copy; 2026",
+  "php_output": "&copy; 2026",
+  "xss_found": false
+ },
+ {
+  "input": "&#169;",
+  "php_output": "&#169;",
+  "xss_found": false
+ },
+ {
+  "input": "salt & pepper",
+  "php_output": "salt & pepper",
+  "xss_found": false
+ },
+ {
+  "input": "rock'n'roll",
+  "php_output": "rock'n'roll",
+  "xss_found": false
+ },
+ {
+  "input": "it's",
+  "php_output": "it's",
+  "xss_found": false
+ },
+ {
+  "input": "\"quoted\"",
+  "php_output": "\"quoted\"",
+  "xss_found": false
+ },
+ {
+  "input": "'single'",
+  "php_output": "'single'",
+  "xss_found": false
+ },
+ {
+  "input": "He said \"hi\" & left",
+  "php_output": "He said \"hi\" & left",
+  "xss_found": false
+ },
+ {
+  "input": "O'Brien",
+  "php_output": "O'Brien",
+  "xss_found": false
+ },
+ {
+  "input": "D'Angelo",
+  "php_output": "D'Angelo",
+  "xss_found": false
+ },
+ {
+  "input": "\"Hello,\" she said.",
+  "php_output": "\"Hello,\" she said.",
+  "xss_found": false
+ },
+ {
+  "input": "Wait... what?!",
+  "php_output": "Wait... what?!",
+  "xss_found": false
+ },
+ {
+  "input": "50% off",
+  "php_output": "50% off",
+  "xss_found": false
+ },
+ {
+  "input": "100%",
+  "php_output": "100%",
+  "xss_found": false
+ },
+ {
+  "input": "#hashtag",
+  "php_output": "#hashtag",
+  "xss_found": false
+ },
+ {
+  "input": "@mention",
+  "php_output": "@mention",
+  "xss_found": false
+ },
+ {
+  "input": "foo@example.com",
+  "php_output": "foo@example.com",
+  "xss_found": false
+ },
+ {
+  "input": "user+tag@example.com",
+  "php_output": "user+tag@example.com",
+  "xss_found": false
+ },
+ {
+  "input": "$100",
+  "php_output": "$100",
+  "xss_found": false
+ },
+ {
+  "input": "€50",
+  "php_output": "€50",
+  "xss_found": false
+ },
+ {
+  "input": "¥1000",
+  "php_output": "¥1000",
+  "xss_found": false
+ },
+ {
+  "input": "£20",
+  "php_output": "£20",
+  "xss_found": false
+ },
+ {
+  "input": "~/home",
+  "php_output": "~/home",
+  "xss_found": false
+ },
+ {
+  "input": "a|b",
+  "php_output": "a|b",
+  "xss_found": false
+ },
+ {
+  "input": "back\\slash",
+  "php_output": "back\\slash",
+  "xss_found": false
+ },
+ {
+  "input": "C:\\Windows\\System32",
+  "php_output": "C:\\Windows\\System32",
+  "xss_found": false
+ },
+ {
+  "input": "a/b/c",
+  "php_output": "a/b/c",
+  "xss_found": false
+ },
+ {
+  "input": "semi;colon",
+  "php_output": "semi;colon",
+  "xss_found": false
+ },
+ {
+  "input": "colon: value",
+  "php_output": "colon: value",
+  "xss_found": false
+ },
+ {
+  "input": "Note: important",
+  "php_output": "Note: important",
+  "xss_found": false
+ },
+ {
+  "input": "Time: 10:30",
+  "php_output": "Time: 10:30",
+  "xss_found": false
+ },
+ {
+  "input": "ratio 3:2",
+  "php_output": "ratio 3:2",
+  "xss_found": false
+ },
+ {
+  "input": "key=value",
+  "php_output": "key=value",
+  "xss_found": false
+ },
+ {
+  "input": "a = b",
+  "php_output": "a = b",
+  "xss_found": false
+ },
+ {
+  "input": "x == y",
+  "php_output": "x == y",
+  "xss_found": false
+ },
+ {
+  "input": "x != y",
+  "php_output": "x != y",
+  "xss_found": false
+ },
+ {
+  "input": "(parenthetical)",
+  "php_output": "(parenthetical)",
+  "xss_found": false
+ },
+ {
+  "input": "[bracketed]",
+  "php_output": "[bracketed]",
+  "xss_found": false
+ },
+ {
+  "input": "{braced}",
+  "php_output": "{braced}",
+  "xss_found": false
+ },
+ {
+  "input": "a_b_c",
+  "php_output": "a_b_c",
+  "xss_found": false
+ },
+ {
+  "input": "snake_case",
+  "php_output": "snake_case",
+  "xss_found": false
+ },
+ {
+  "input": "kebab-case",
+  "php_output": "kebab-case",
+  "xss_found": false
+ },
+ {
+  "input": "Title Case",
+  "php_output": "Title Case",
+  "xss_found": false
+ },
+ {
+  "input": "UPPER",
+  "php_output": "UPPER",
+  "xss_found": false
+ },
+ {
+  "input": "MiXeD",
+  "php_output": "MiXeD",
+  "xss_found": false
+ },
+ {
+  "input": "Hello 👋 world 🌍",
+  "php_output": "Hello 👋 world 🌍",
+  "xss_found": false
+ },
+ {
+  "input": "🎉🎉🎉",
+  "php_output": "🎉🎉🎉",
+  "xss_found": false
+ },
+ {
+  "input": "👨‍👩‍👧‍👦",
+  "php_output": "👨‍👩‍👧‍👦",
+  "xss_found": false
+ },
+ {
+  "input": "🏳️‍🌈",
+  "php_output": "🏳️‍🌈",
+  "xss_found": false
+ },
+ {
+  "input": "❤️",
+  "php_output": "❤️",
+  "xss_found": false
+ },
+ {
+  "input": "日本語のテキスト",
+  "php_output": "日本語のテキスト",
+  "xss_found": false
+ },
+ {
+  "input": "中文文本",
+  "php_output": "中文文本",
+  "xss_found": false
+ },
+ {
+  "input": "한국어 텍스트",
+  "php_output": "한국어 텍스트",
+  "xss_found": false
+ },
+ {
+  "input": "Ελληνικά",
+  "php_output": "Ελληνικά",
+  "xss_found": false
+ },
+ {
+  "input": "Русский текст",
+  "php_output": "Русский текст",
+  "xss_found": false
+ },
+ {
+  "input": "עברית",
+  "php_output": "עברית",
+  "xss_found": false
+ },
+ {
+  "input": "العربية",
+  "php_output": "العربية",
+  "xss_found": false
+ },
+ {
+  "input": "हिन्दी",
+  "php_output": "हिन्दी",
+  "xss_found": false
+ },
+ {
+  "input": "ไทย",
+  "php_output": "ไทย",
+  "xss_found": false
+ },
+ {
+  "input": "Ünïcödé",
+  "php_output": "Ünïcödé",
+  "xss_found": false
+ },
+ {
+  "input": "naïve café",
+  "php_output": "naïve café",
+  "xss_found": false
+ },
+ {
+  "input": "Zürich",
+  "php_output": "Zürich",
+  "xss_found": false
+ },
+ {
+  "input": "São Paulo",
+  "php_output": "São Paulo",
+  "xss_found": false
+ },
+ {
+  "input": "Ærøskøbing",
+  "php_output": "Ærøskøbing",
+  "xss_found": false
+ },
+ {
+  "input": "façade",
+  "php_output": "façade",
+  "xss_found": false
+ },
+ {
+  "input": "Straße",
+  "php_output": "Straße",
+  "xss_found": false
+ },
+ {
+  "input": "x² + y² = z²",
+  "php_output": "x² + y² = z²",
+  "xss_found": false
+ },
+ {
+  "input": "∑ x_i",
+  "php_output": "∑ x_i",
+  "xss_found": false
+ },
+ {
+  "input": "√2 ≈ 1.414",
+  "php_output": "√2 ≈ 1.414",
+  "xss_found": false
+ },
+ {
+  "input": "π ≈ 3.14159",
+  "php_output": "π ≈ 3.14159",
+  "xss_found": false
+ },
+ {
+  "input": "a ≤ b ≥ c",
+  "php_output": "a ≤ b ≥ c",
+  "xss_found": false
+ },
+ {
+  "input": "∞",
+  "php_output": "∞",
+  "xss_found": false
+ },
+ {
+  "input": "f(x) = 2x + 1",
+  "php_output": "f(x) = 2x + 1",
+  "xss_found": false
+ },
+ {
+  "input": "1/2 + 1/4 = 3/4",
+  "php_output": "1/2 + 1/4 = 3/4",
+  "xss_found": false
+ },
+ {
+  "input": "e^(iπ) + 1 = 0",
+  "php_output": "e^(iπ) + 1 = 0",
+  "xss_found": false
+ },
+ {
+  "input": "3 * 4 = 12",
+  "php_output": "3 * 4 = 12",
+  "xss_found": false
+ },
+ {
+  "input": "10 - 5 = 5",
+  "php_output": "10 - 5 = 5",
+  "xss_found": false
+ },
+ {
+  "input": "2^10",
+  "php_output": "2^10",
+  "xss_found": false
+ },
+ {
+  "input": "n!",
+  "php_output": "n!",
+  "xss_found": false
+ },
+ {
+  "input": "|x|",
+  "php_output": "|x|",
+  "xss_found": false
+ },
+ {
+  "input": "∀x ∃y",
+  "php_output": "∀x ∃y",
+  "xss_found": false
+ },
+ {
+  "input": "A ∪ B ∩ C",
+  "php_output": "A ∪ B ∩ C",
+  "xss_found": false
+ },
+ {
+  "input": "fn main() { println!(\"hi\"); }",
+  "php_output": "fn main() { println!(\"hi\"); }",
+  "xss_found": false
+ },
+ {
+  "input": "let x = vec![1, 2, 3];",
+  "php_output": "let x = vec![1, 2, 3];",
+  "xss_found": false
+ },
+ {
+  "input": "SELECT * FROM users WHERE id = 1;",
+  "php_output": "SELECT * FROM users WHERE id = 1;",
+  "xss_found": false
+ },
+ {
+  "input": "console.log('hi')",
+  "php_output": "console.log('hi')",
+  "xss_found": false
+ },
+ {
+  "input": "if (x > 0) { return y; }",
+  "php_output": "if (x > 0) { return y; }",
+  "xss_found": false
+ },
+ {
+  "input": "x => x * 2",
+  "php_output": "x => x * 2",
+  "xss_found": false
+ },
+ {
+  "input": "a && b || c",
+  "php_output": "a && b || c",
+  "xss_found": false
+ },
+ {
+  "input": "$var = 'value';",
+  "php_output": "$var = 'value';",
+  "xss_found": false
+ },
+ {
+  "input": "def foo(): pass",
+  "php_output": "def foo(): pass",
+  "xss_found": false
+ },
+ {
+  "input": "#include <stdio.h>",
+  "php_output": "#include <stdio.h>",
+  "xss_found": false
+ },
+ {
+  "input": "std::vector<int>",
+  "php_output": "std::vector<int>",
+  "xss_found": false
+ },
+ {
+  "input": "Vec<String>",
+  "php_output": "Vec<String>",
+  "xss_found": false
+ },
+ {
+  "input": "Option<&str>",
+  "php_output": "Option&lt;&str&gt;",
+  "xss_found": true
+ },
+ {
+  "input": "List<Map<String, Object>>",
+  "php_output": "List<Map&lt;String, Object>>",
+  "xss_found": true
+ },
+ {
+  "input": "template<typename T>",
+  "php_output": "template<typename T>",
+  "xss_found": false
+ },
+ {
+  "input": "array[0]",
+  "php_output": "array[0]",
+  "xss_found": false
+ },
+ {
+  "input": "obj.method()",
+  "php_output": "obj.method()",
+  "xss_found": false
+ },
+ {
+  "input": "foo(bar)",
+  "php_output": "foo(bar)",
+  "xss_found": false
+ },
+ {
+  "input": "printf(\"%d\", n)",
+  "php_output": "printf(\"%d\", n)",
+  "xss_found": false
+ },
+ {
+  "input": "git commit -m \"msg\"",
+  "php_output": "git commit -m \"msg\"",
+  "xss_found": false
+ },
+ {
+  "input": "npm install --save",
+  "php_output": "npm install --save",
+  "xss_found": false
+ },
+ {
+  "input": "cargo add serde",
+  "php_output": "cargo add serde",
+  "xss_found": false
+ },
+ {
+  "input": "`inline code`",
+  "php_output": "`inline code`",
+  "xss_found": false
+ },
+ {
+  "input": "```rust\nlet x = 1;\n```",
+  "php_output": "```rust\nlet x = 1;\n```",
+  "xss_found": false
+ },
+ {
+  "input": "SELECT a, b FROM t;",
+  "php_output": "SELECT a, b FROM t;",
+  "xss_found": false
+ },
+ {
+  "input": "UPDATE t SET a = 1",
+  "php_output": "UPDATE t SET a = 1",
+  "xss_found": false
+ },
+ {
+  "input": "https://example.com",
+  "php_output": "https://example.com",
+  "xss_found": false
+ },
+ {
+  "input": "http://example.com/path?query=1&b=2",
+  "php_output": "http://example.com/path?query=1&b=2",
+  "xss_found": false
+ },
+ {
+  "input": "https://example.com/#anchor",
+  "php_output": "https://example.com/#anchor",
+  "xss_found": false
+ },
+ {
+  "input": "www.example.com",
+  "php_output": "www.example.com",
+  "xss_found": false
+ },
+ {
+  "input": "https://example.com/search?q=hello+world",
+  "php_output": "https://example.com/search?q=hello+world",
+  "xss_found": false
+ },
+ {
+  "input": "https://example.com/path%20with%20spaces",
+  "php_output": "https://example.com/path%20with%20spaces",
+  "xss_found": false
+ },
+ {
+  "input": "mailto:me@example.com",
+  "php_output": "mailto:me@example.com",
+  "xss_found": false
+ },
+ {
+  "input": "ftp://files.example.com",
+  "php_output": "ftp://files.example.com",
+  "xss_found": false
+ },
+ {
+  "input": "https://user:pass@example.com",
+  "php_output": "https://user:pass@example.com",
+  "xss_found": false
+ },
+ {
+  "input": "example.com/a/b",
+  "php_output": "example.com/a/b",
+  "xss_found": false
+ },
+ {
+  "input": "https://例え.jp",
+  "php_output": "https://例え.jp",
+  "xss_found": false
+ },
+ {
+  "input": "tel:+31612345678",
+  "php_output": "tel:+31612345678",
+  "xss_found": false
+ },
+ {
+  "input": "# Heading",
+  "php_output": "# Heading",
+  "xss_found": false
+ },
+ {
+  "input": "## Sub heading",
+  "php_output": "## Sub heading",
+  "xss_found": false
+ },
+ {
+  "input": "**bold** and _italic_",
+  "php_output": "**bold** and _italic_",
+  "xss_found": false
+ },
+ {
+  "input": "- list item",
+  "php_output": "- list item",
+  "xss_found": false
+ },
+ {
+  "input": "1. numbered",
+  "php_output": "1. numbered",
+  "xss_found": false
+ },
+ {
+  "input": "> quote",
+  "php_output": "> quote",
+  "xss_found": false
+ },
+ {
+  "input": "[link](https://example.com)",
+  "php_output": "[link](https://example.com)",
+  "xss_found": false
+ },
+ {
+  "input": "![image](https://example.com/a.png)",
+  "php_output": "![image](https://example.com/a.png)",
+  "xss_found": false
+ },
+ {
+  "input": "| a | b |\n|---|---|",
+  "php_output": "| a | b |\n|---|---|",
+  "xss_found": false
+ },
+ {
+  "input": "---",
+  "php_output": "---",
+  "xss_found": false
+ },
+ {
+  "input": "~~strike~~",
+  "php_output": "~~strike~~",
+  "xss_found": false
+ },
+ {
+  "input": "* star",
+  "php_output": "* star",
+  "xss_found": false
+ },
+ {
+  "input": "line one\nline two",
+  "php_output": "line one\nline two",
+  "xss_found": false
+ },
+ {
+  "input": "line one\r\nline two",
+  "php_output": "line one\r\nline two",
+  "xss_found": false
+ },
+ {
+  "input": "tab\tseparated",
+  "php_output": "tab\tseparated",
+  "xss_found": false
+ },
+ {
+  "input": "  leading and trailing  ",
+  "php_output": "  leading and trailing  ",
+  "xss_found": false
+ },
+ {
+  "input": "\n",
+  "php_output": "\n",
+  "xss_found": false
+ },
+ {
+  "input": " ",
+  "php_output": " ",
+  "xss_found": false
+ },
+ {
+  "input": "\t",
+  "php_output": "\t",
+  "xss_found": false
+ },
+ {
+  "input": "123",
+  "php_output": "123",
+  "xss_found": false
+ },
+ {
+  "input": "-42",
+  "php_output": "-42",
+  "xss_found": false
+ },
+ {
+  "input": "3.14",
+  "php_output": "3.14",
+  "xss_found": false
+ },
+ {
+  "input": "1,000,000",
+  "php_output": "1,000,000",
+  "xss_found": false
+ },
+ {
+  "input": "1e10",
+  "php_output": "1e10",
+  "xss_found": false
+ },
+ {
+  "input": "0x1F",
+  "php_output": "0x1F",
+  "xss_found": false
+ },
+ {
+  "input": "2026-12-01",
+  "php_output": "2026-12-01",
+  "xss_found": false
+ },
+ {
+  "input": "12/01/2026",
+  "php_output": "12/01/2026",
+  "xss_found": false
+ },
+ {
+  "input": "10:30 AM",
+  "php_output": "10:30 AM",
+  "xss_found": false
+ },
+ {
+  "input": "+31 6 12345678",
+  "php_output": "+31 6 12345678",
+  "xss_found": false
+ },
+ {
+  "input": "#1",
+  "php_output": "#1",
+  "xss_found": false
+ },
+ {
+  "input": "The script was good",
+  "php_output": "The script was good",
+  "xss_found": false
+ },
+ {
+  "input": "javascript is a language",
+  "php_output": "javascript is a language",
+  "xss_found": false
+ },
+ {
+  "input": "I love JavaScript",
+  "php_output": "I love JavaScript",
+  "xss_found": false
+ },
+ {
+  "input": "Description",
+  "php_output": "Description",
+  "xss_found": false
+ },
+ {
+  "input": "evaluation",
+  "php_output": "evaluation",
+  "xss_found": false
+ },
+ {
+  "input": "medieval",
+  "php_output": "medieval",
+  "xss_found": false
+ },
+ {
+  "input": "alertness",
+  "php_output": "alertness",
+  "xss_found": false
+ },
+ {
+  "input": "confirmation",
+  "php_output": "confirmation",
+  "xss_found": false
+ },
+ {
+  "input": "prompted",
+  "php_output": "prompted",
+  "xss_found": false
+ },
+ {
+  "input": "documentation",
+  "php_output": "documentation",
+  "xss_found": false
+ },
+ {
+  "input": "the window is open",
+  "php_output": "the window is open",
+  "xss_found": false
+ },
+ {
+  "input": "location services",
+  "php_output": "location services",
+  "xss_found": false
+ },
+ {
+  "input": "cookies are tasty",
+  "php_output": "cookies are tasty",
+  "xss_found": false
+ },
+ {
+  "input": "onion rings",
+  "php_output": "onion rings",
+  "xss_found": false
+ },
+ {
+  "input": "online",
+  "php_output": "online",
+  "xss_found": false
+ },
+ {
+  "input": "only once",
+  "php_output": "only once",
+  "xss_found": false
+ },
+ {
+  "input": "on time",
+  "php_output": "on time",
+  "xss_found": false
+ },
+ {
+  "input": "Turn on the lights",
+  "php_output": "Turn on the lights",
+  "xss_found": false
+ },
+ {
+  "input": "onload is an event name",
+  "php_output": "onload is an event name",
+  "xss_found": false
+ },
+ {
+  "input": "formation",
+  "php_output": "formation",
+  "xss_found": false
+ },
+ {
+  "input": "formal",
+  "php_output": "formal",
+  "xss_found": false
+ },
+ {
+  "input": "information",
+  "php_output": "information",
+  "xss_found": false
+ },
+ {
+  "input": "stylesheet",
+  "php_output": "stylesheet",
+  "xss_found": false
+ },
+ {
+  "input": "lifestyle",
+  "php_output": "lifestyle",
+  "xss_found": false
+ },
+ {
+  "input": "expression of interest",
+  "php_output": "expression of interest",
+  "xss_found": false
+ },
+ {
+  "input": "the source code",
+  "php_output": "the source code",
+  "xss_found": false
+ },
+ {
+  "input": "base64 encoding",
+  "php_output": "base64 encoding",
+  "xss_found": false
+ },
+ {
+  "input": "data: 42",
+  "php_output": "data: 42",
+  "xss_found": false
+ },
+ {
+  "input": "Data: important",
+  "php_output": "Data: important",
+  "xss_found": false
+ },
+ {
+  "input": "body language",
+  "php_output": "body language",
+  "xss_found": false
+ },
+ {
+  "input": "headlines",
+  "php_output": "headlines",
+  "xss_found": false
+ },
+ {
+  "input": "metadata",
+  "php_output": "metadata",
+  "xss_found": false
+ },
+ {
+  "input": "linked",
+  "php_output": "linked",
+  "xss_found": false
+ },
+ {
+  "input": "selection",
+  "php_output": "selection",
+  "xss_found": false
+ },
+ {
+  "input": "button up",
+  "php_output": "button up",
+  "xss_found": false
+ },
+ {
+  "input": "input values",
+  "php_output": "input values",
+  "xss_found": false
+ },
+ {
+  "input": "object oriented",
+  "php_output": "object oriented",
+  "xss_found": false
+ },
+ {
+  "input": "title page",
+  "php_output": "title page",
+  "xss_found": false
+ },
+ {
+  "input": "math class",
+  "php_output": "math class",
+  "xss_found": false
+ },
+ {
+  "input": "video games",
+  "php_output": "video games",
+  "xss_found": false
+ },
+ {
+  "input": "audio book",
+  "php_output": "audio book",
+  "xss_found": false
+ },
+ {
+  "input": "frame rate",
+  "php_output": "frame rate",
+  "xss_found": false
+ },
+ {
+  "input": "applet",
+  "php_output": "applet",
+  "xss_found": false
+ },
+ {
+  "input": "embedded systems",
+  "php_output": "embedded systems",
+  "xss_found": false
+ },
+ {
+  "input": "file a complaint",
+  "php_output": "file a complaint",
+  "xss_found": false
+ },
+ {
+  "input": "system design",
+  "php_output": "system design",
+  "xss_found": false
+ },
+ {
+  "input": "execute order",
+  "php_output": "execute order",
+  "xss_found": false
+ },
+ {
+  "input": "readfile",
+  "php_output": "readfile",
+  "xss_found": false
+ },
+ {
+  "input": "unlinked",
+  "php_output": "unlinked",
+  "xss_found": false
+ },
+ {
+  "input": "cmd line",
+  "php_output": "cmd line",
+  "xss_found": false
+ },
+ {
+  "input": "settimeout",
+  "php_output": "settimeout",
+  "xss_found": false
+ },
+ {
+  "input": "Mondragon",
+  "php_output": "Mondragon",
+  "xss_found": false
+ },
+ {
+  "input": "DE VAL HERNANDEZ",
+  "php_output": "DE VAL HERNANDEZ",
+  "xss_found": false
+ },
+ {
+  "input": "about:blank",
+  "php_output": "about:blank",
+  "xss_found": false
+ },
+ {
+  "input": "vbs file",
+  "php_output": "vbs file",
+  "xss_found": false
+ },
+ {
+  "input": "jar of honey",
+  "php_output": "jar of honey",
+  "xss_found": false
+ },
+ {
+  "input": "mocha latte",
+  "php_output": "mocha latte",
+  "xss_found": false
+ },
+ {
+  "input": "behavior change",
+  "php_output": "behavior change",
+  "xss_found": false
+ },
+ {
+  "input": "<b>bold</b>",
+  "php_output": "<b>bold</b>",
+  "xss_found": false
+ },
+ {
+  "input": "<i>italic</i>",
+  "php_output": "<i>italic</i>",
+  "xss_found": false
+ },
+ {
+  "input": "<p>paragraph</p>",
+  "php_output": "<p>paragraph</p>",
+  "xss_found": false
+ },
+ {
+  "input": "<br>",
+  "php_output": "<br>",
+  "xss_found": false
+ },
+ {
+  "input": "<br/>",
+  "php_output": "<br/>",
+  "xss_found": false
+ },
+ {
+  "input": "<hr />",
+  "php_output": "<hr />",
+  "xss_found": false
+ },
+ {
+  "input": "<a href=\"https://example.com\">link</a>",
+  "php_output": "<a href=\"https://example.com\">link</a>",
+  "xss_found": false
+ },
+ {
+  "input": "<img src=\"https://example.com/a.png\" alt=\"a\">",
+  "php_output": "<img src=\"https://example.com/a.png\" alt=\"a\">",
+  "xss_found": false
+ },
+ {
+  "input": "<ul><li>one</li></ul>",
+  "php_output": "<ul><li>one</li></ul>",
+  "xss_found": false
+ },
+ {
+  "input": "<em>emphasis</em>",
+  "php_output": "<em>emphasis</em>",
+  "xss_found": false
+ },
+ {
+  "input": "<code>x</code>",
+  "php_output": "<code>x</code>",
+  "xss_found": false
+ },
+ {
+  "input": "e.g. <br>",
+  "php_output": "e.g. <br>",
+  "xss_found": false
+ },
+ {
+  "input": "<strong>strong</strong>",
+  "php_output": "<strong>strong</strong>",
+  "xss_found": false
+ },
+ {
+  "input": "<div class=\"x\">y</div>",
+  "php_output": "<div class=\"x\">y</div>",
+  "xss_found": false
+ },
+ {
+  "input": "<span>text</span>",
+  "php_output": "<span>text</span>",
+  "xss_found": false
+ },
+ {
+  "input": "C++",
+  "php_output": "C++",
+  "xss_found": false
+ },
+ {
+  "input": "C#",
+  "php_output": "C#",
+  "xss_found": false
+ },
+ {
+  "input": "F#",
+  "php_output": "F#",
+  "xss_found": false
+ },
+ {
+  "input": ".NET",
+  "php_output": ".NET",
+  "xss_found": false
+ },
+ {
+  "input": "Node.js",
+  "php_output": "Node.js",
+  "xss_found": false
+ },
+ {
+  "input": "Vue.js",
+  "php_output": "Vue.js",
+  "xss_found": false
+ },
+ {
+  "input": "ASP.NET",
+  "php_output": "ASP.NET",
+  "xss_found": false
+ },
+ {
+  "input": "AT&T <3",
+  "php_output": "AT&T <3",
+  "xss_found": false
+ },
+ {
+  "input": " non-breaking",
+  "php_output": " non-breaking",
+  "xss_found": false
+ },
+ {
+  "input": "zero​width",
+  "php_output": "zero​width",
+  "xss_found": false
+ },
+ {
+  "input": "soft­hyphen",
+  "php_output": "soft­hyphen",
+  "xss_found": false
+ },
+ {
+  "input": "a b",
+  "php_output": "a b",
+  "xss_found": false
+ },
+ {
+  "input": "x - y",
+  "php_output": "x - y",
+  "xss_found": false
+ },
+ {
+  "input": "x -- y",
+  "php_output": "x -- y",
+  "xss_found": false
+ },
+ {
+  "input": "<!-- not a comment",
+  "php_output": "&lt;!-- not a comment",
+  "xss_found": true
+ },
+ {
+  "input": "-->",
+  "php_output": "-->",
+  "xss_found": false
+ },
+ {
+  "input": "<?php",
+  "php_output": "&lt;?php",
+  "xss_found": true
+ },
+ {
+  "input": "?>",
+  "php_output": "?&gt;",
+  "xss_found": true
+ },
+ {
+  "input": "<%= x %>",
+  "php_output": "&lt;%= x %&gt;",
+  "xss_found": true
+ },
+ {
+  "input": "{{ not jinja here }}",
+  "php_output": "{{ not jinja here }}",
+  "xss_found": false
+ }
+]
