@@ -1,0 +1,14 @@
+version: 2
+updates:
+    - package-ecosystem: gomod
+      directories:
+          - /
+          - /examples/docs
+          - /scripts/check-module-archive
+      schedule:
+          interval: weekly
+
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
