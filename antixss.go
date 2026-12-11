@@ -318,18 +318,20 @@ var (
 	evilAttributeQuotedValue   = compile(`(?s)^\s*=\s*(?:'.*?'|".*?")`)
 	evilAttributeUnquotedValue = compile(`^\s*=\s*[^\s>]*`)
 
+	// These patterns are ASCII case-insensitive, as PHP's #i without u is.
+	//
 	// eventHandlerQuickCheck is _remove_event_handler_attributes's check for a possible event
 	// handler: "on" and ASCII letters after whitespace, / or a quote, then =.
-	eventHandlerQuickCheck = regexp.MustCompile(`(?i)[\t\n\f\r /"']on[a-z]+[\t\n\f\r ]*=`)
+	eventHandlerQuickCheck = regexp.MustCompile(`[\t\n\f\r /"'][oO][nN][a-zA-Z]+[\t\n\f\r ]*=`)
 	// eventHandlerFallback is _remove_event_handler_attributes_fail_closed's pattern. Its
 	// lookbehind, (?<=[\t\n\f\r /"']), is checked in code.
-	eventHandlerFallback = regexp.MustCompile(`(?i)(on[a-z]+)[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"?|'[^']*'?|[^\t\n\f\r >]*)`)
+	eventHandlerFallback = regexp.MustCompile(`([oO][nN][a-zA-Z]+)[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"?|'[^']*'?|[^\t\n\f\r >]*)`)
 
 	// encodedScriptTag is _do_never_allowed_afterwards's pattern for the encoded spellings of
 	// <script> and </script> that a browser decodes, in a srcdoc attribute for example. Its
 	// lookahead, encodedTagEnd, is checked in code.
-	encodedScriptTag = regexp.MustCompile(`(?i)(?:&lt;?|&#0*60;?|&#x0*3c;?)(?:/|&sol;|&#0*47;?|&#x0*2f;?)?script`)
-	encodedTagEnd    = regexp.MustCompile(`(?i)^(?:[\t\n\x0B\f\r />]|&(?:gt|sol;|tab;|newline;|#0*(?:62|47|9|10|12|13|32)|#x0*(?:3e|2f|9|a|c|d|20)))`)
+	encodedScriptTag = regexp.MustCompile(`(?:&[lL][tT];?|&#0*60;?|&#[xX]0*3[cC];?)(?:/|&[sS][oO][lL];|&#0*47;?|&#[xX]0*2[fF];?)?[sS][cC][rR][iI][pP][tT]`)
+	encodedTagEnd    = regexp.MustCompile(`^(?:[\t\n\x0B\f\r />]|&(?:[gG][tT]|[sS][oO][lL];|[tT][aA][bB];|[nN][eE][wW][lL][iI][nN][eE];|#0*(?:62|47|9|10|12|13|32)|#[xX]0*(?:3[eE]|2[fF]|9|[aA]|[cC]|[dD]|20)))`)
 
 	plainAttributeName = regexp.MustCompile(`^[\p{L}\p{Nd}:_-]+$`)
 
