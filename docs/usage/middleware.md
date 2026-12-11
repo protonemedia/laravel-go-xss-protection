@@ -146,7 +146,25 @@ func Options() laravel.Options {
 
 ### Combining Registrations {#combining-registrations}
 
-A route may need other settings than the rest of the application, such as a field that holds code, or a stricter response to malicious input. On Laravel PHP and Laravel Rust, a registration on the route runs after a global or group registration, on input that one already cleaned. So the route's registration can't keep a field that the global one replaced, and it doesn't see the XSS that the global one removed.
+A route may need other settings than the rest of the application, such as a field that holds code, or a stricter response to malicious input. On Laravel PHP and Laravel Rust, a registration on the route runs after a global or group registration, on input that one already cleaned. So the route's registration can't keep a field that the earlier one replaced, and it doesn't see the XSS that the earlier one removed.
+
+On Laravel PHP, register the middleware only on the routes that need it, or give the route a subclass with its own `$exceptKeys` instead of the global registration.
+
+On Laravel Rust, register the middleware in the `web` or `api` group, and exclude the group's registration from a route with `without_middleware` before you add the route's own. The route's registration doesn't inherit the group's settings, so give it every setting the route needs:
+
+```rust
+// src/routes/web.rs
+use laravel::routing::Router;
+use xss_protection::XssCleanInput;
+
+# async fn store() {}
+pub fn routes(route: &mut Router) {
+    route
+        .post("/snippets", store)
+        .without_middleware::<XssCleanInput>()
+        .middleware(XssCleanInput::except(["code"]));
+}
+```
 
 On Laravel Go, the registration closest to the handler replaces the others of the route: a registration on the route replaces the one of its router, and both replace the one of the `web` or `api` group. Give the route's registration every setting the route needs, because it doesn't inherit the group's:
 
@@ -168,7 +186,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 }
 ```
 
-A registration in `m.Global` runs before Laravel matches a route, so it can't step aside. It cleans the input first, as on Laravel PHP and Laravel Rust, and the middleware logs a warning the first time a route's own registration runs after it. Register the middleware in the groups when some routes need settings of their own.
+On both frameworks, a global registration runs before Laravel matches a route, so a route can't exclude it or replace it. It cleans the input first, and the middleware logs a warning the first time a route's own registration runs after it, once per route. Register the middleware in the groups when some routes need settings of their own.
 
 ## What the Middleware Cleans
 
