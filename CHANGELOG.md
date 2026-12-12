@@ -2,7 +2,7 @@
 
 All notable changes to `laravel-go-xss-protection` will be documented in this file.
 
-## Unreleased
+## v0.1.0-beta.1 - 2026-12-12
 
 The first beta of XSS Protection for Laravel Go. Releases before 1.0 may include breaking changes to its API.
 
