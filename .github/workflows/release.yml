@@ -1,0 +1,82 @@
+name: Release
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Version from CHANGELOG.md, such as 0.1.0-beta.2 (no leading v)'
+                required: true
+                type: string
+
+permissions: {}
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        if: github.repository == 'protonemedia/laravel-go-xss-protection'
+
+        permissions:
+            actions: read
+            contents: write
+
+        env:
+            VERSION: ${{ inputs.version }}
+            MODULE: github.com/protonemedia/laravel-go-xss-protection
+            GH_TOKEN: ${{ github.token }}
+
+        steps:
+            - name: Harden runner
+              uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            # The CHANGELOG section and the README's install command land on main in a pull request first.
+            - name: Check version, branch, and CI
+              run: |
+                  fail() {
+                      echo "::error::$1"
+                      exit 1
+                  }
+
+                  [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || fail "Invalid version $VERSION, expected X.Y.Z or X.Y.Z-suffix without a leading v"
+                  [ "$GITHUB_REF" = refs/heads/main ] || fail "Releases must be cut from main, not $GITHUB_REF_NAME"
+                  awk -v heading="## v$VERSION" '$0 == heading || index($0, heading " ") == 1 { found = 1 } END { exit !found }' CHANGELOG.md \
+                      || fail "CHANGELOG.md has no section for v$VERSION"
+                  grep -qF "$MODULE@v$VERSION" README.md || fail "README.md doesn't install v$VERSION"
+                  ! git ls-remote --tags --exit-code origin "refs/tags/v$VERSION" >/dev/null || fail "Tag v$VERSION already exists"
+
+                  # The proxy's version list, because asking for the version itself before the tag exists
+                  # makes the proxy remember it as missing for up to 30 minutes.
+                  versions=$(curl -fsS "https://proxy.golang.org/$MODULE/@v/list") || fail "Could not read the Go module proxy's versions of $MODULE"
+                  ! grep -qx "v$VERSION" <<<"$versions" || fail "The Go module proxy already has $MODULE v$VERSION"
+
+                  runs=$(gh run list --commit "$GITHUB_SHA" --event push --json workflowName,status,conclusion)
+                  jq -r '.[] | "\(.workflowName): \(if .status == "completed" then .conclusion else .status end)"' <<<"$runs"
+                  jq -e 'length > 0 and all(.conclusion == "success")' <<<"$runs" >/dev/null \
+                      || fail "CI has not passed on ${GITHUB_SHA::7}, wait for it to finish or fix it first"
+
+            # Creating the release creates the tag on the commit the checks ran on.
+            - name: Tag and create GitHub release
+              run: |
+                  awk -v heading="## v$VERSION" '$0 == heading || index($0, heading " ") == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md \
+                      | sed -e '/./,$!d' > "$RUNNER_TEMP/notes.md"
+
+                  flags=(--target "$GITHUB_SHA" --title "XSS Protection for Laravel Go v$VERSION" --notes-file "$RUNNER_TEMP/notes.md")
+                  [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
+                  gh release create "v$VERSION" "${flags[@]}"
+
+            # Asking the proxy for the version makes it fetch the tag, so pkg.go.dev lists it soon after.
+            - name: Request the version from the Go module proxy
+              run: |
+                  for _ in 1 2 3 4 5 6; do
+                      curl -fsS "https://proxy.golang.org/$MODULE/@v/v$VERSION.info" && exit 0
+                      sleep 10
+                  done
+                  echo "::error::The Go module proxy didn't return $MODULE v$VERSION"
+                  exit 1
