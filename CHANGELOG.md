@@ -2,6 +2,10 @@
 
 All notable changes to `laravel-go-xss-protection` will be documented in this file.
 
+## [Unreleased](https://github.com/protonemedia/laravel-go-xss-protection/compare/v0.1.0-beta.1...main)
+
+- Require Laravel Go 0.4 or 0.5. Since 0.4, `r.JSON` and `r.JSONInto` run the request's input transforms, so they return cleaned input, like `r.Bind`, `r.Validate`, and `r.Query`. That includes a JSON body whose top level is a list or a single value, keyed `0`, `1`, and so on. The raw body, which `r.Body` reads, still stays as the client sent it.
+
 ## v0.1.0-beta.1 - 2026-12-12
 
 The first beta of XSS Protection for Laravel Go. Releases before 1.0 may include breaking changes to its API.

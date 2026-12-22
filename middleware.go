@@ -37,8 +37,10 @@ import (
 // Like the framework's TrimStrings, the middleware transforms input that's already read at once,
 // and later input as it's read. It reads the body before the handler only when it must act first:
 // to reject the request, to dispatch [MaliciousInputFound], to run SkipKeyWhen, or to look for
-// uploads that aren't allowed. Input the middleware cleans is what r.Bind, r.Validate and r.Query
-// return. The raw body, which r.Body and r.JSON read, stays as the client sent it.
+// uploads that aren't allowed. Input the middleware cleans is what r.Bind, r.Validate, r.Query and
+// r.JSON return. A JSON body whose top level is a list or a single value is keyed 0, 1 and so on,
+// so the title of its first item is 0.title. The raw body, which r.Body reads, stays as the client
+// sent it.
 type CleanInput struct {
 	// Except lists the dot-notation keys to leave alone, such as bio or post.body. A key must
 	// match in full, so post doesn't skip post.body.

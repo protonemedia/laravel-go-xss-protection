@@ -3,6 +3,8 @@
 package handlers
 
 import (
+	"encoding/json"
+
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -78,14 +80,15 @@ type Order struct {
 	Gift     bool           `json:"gift"`
 }
 
-// StoreOrder returns the bound order next to the raw body, which isn't cleaned.
+// StoreOrder returns the bound order next to the raw body, which isn't cleaned, as a handler that
+// checks a webhook's signature reads it.
 func StoreOrder(r *web.Request) *web.Response {
 	order, err := r.Bind[Order]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	raw, err := r.JSON[map[string]any]()
-	if err != nil {
+	var raw map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 		return web.Fail(err)
 	}
 

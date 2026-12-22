@@ -3,6 +3,7 @@ package xssprotection_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -77,14 +78,18 @@ func storeUpload(r *web.Request) *web.Response {
 	return web.JSON(map[string]any{"name": form.Name, "uploaded": form.Key != nil})
 }
 
-// rawJSON decodes the raw body, which the middleware leaves as the client sent it.
-func rawJSON(r *web.Request) *web.Response {
-	body, err := r.JSON[map[string]any]()
+// decodeBody returns what r.JSON decodes, next to the raw body that r.Body reads.
+func decodeBody(r *web.Request) *web.Response {
+	decoded, err := r.JSON[any]()
 	if err != nil {
 		return web.Fail(err)
 	}
+	var raw any
+	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+		return web.Fail(err)
+	}
 
-	return web.JSON(body)
+	return web.JSON(map[string]any{"json": decoded, "raw": raw})
 }
 
 // newApp installs the package, configured by configure, and the routes behind middleware.
@@ -102,7 +107,7 @@ func newApp(t *testing.T, middleware xssprotection.CleanInput, configure func(cf
 			route.Post("/echo", echoInput).Middleware(middleware)
 			route.Post("/review", storeReview).Middleware(middleware)
 			route.Post("/upload", storeUpload).Middleware(middleware)
-			route.Post("/raw", rawJSON).Middleware(middleware)
+			route.Post("/json", decodeBody).Middleware(middleware)
 			route.Post("/clean", func(r *web.Request) *web.Response {
 				var form struct {
 					Bio string `json:"bio"`
@@ -550,9 +555,9 @@ func TestItCanBeRegisteredGloballyReplacedAndRemoved(t *testing.T) {
 		AssertJSONPath("input.key", malicious)
 }
 
-// Bound and validated input is cleaned, whether the middleware reads the body early or not. The
-// raw body, which r.JSON decodes, stays as the client sent it.
-func TestBoundInputIsCleanedAndTheRawBodyIsNot(t *testing.T) {
+// Bound, validated and decoded input is cleaned, whether the middleware reads the body early or
+// not. The raw body, which r.Body reads, stays as the client sent it.
+func TestInputIsCleanedAndTheRawBodyIsNot(t *testing.T) {
 	for name, configure := range map[string]func(cfg *xssprotection.Config){
 		"lazy":  nil,
 		"eager": func(cfg *xssprotection.Config) { cfg.DispatchEventOnMaliciousInput = true },
@@ -563,7 +568,12 @@ func TestBoundInputIsCleanedAndTheRawBodyIsNot(t *testing.T) {
 
 			client.PostJSON("/api/review", map[string]any{"body": "<b>hi</b>" + malicious}).AssertStatus(http.StatusUnprocessableEntity)
 			client.PostJSON("/api/echo", map[string]any{"body": malicious}).AssertJSONPath("input.body", nil)
-			client.PostJSON("/api/raw", map[string]any{"body": malicious}).AssertJSONPath("body", malicious)
+			client.PostJSON("/api/json", map[string]any{"body": malicious}).
+				AssertJSONPath("json.body", nil).
+				AssertJSONPath("raw.body", malicious)
+			client.PostJSON("/api/json", []any{map[string]any{"body": malicious, "title": "ok"}, malicious}).
+				AssertJSONPath("json", []any{map[string]any{"body": nil, "title": "ok"}, nil}).
+				AssertJSONPath("raw.0.body", malicious)
 		})
 	}
 }

@@ -64,7 +64,7 @@ go -C examples/smoke test ./...
 
 - **Document any change in behaviour** - Make sure the `README.md`, the `CHANGELOG.md` and the docs in `protonemedia/laravel-xss-protection` are kept up-to-date.
 
-- **Consider our release cycle** - We try to follow [SemVer v2.0.0](https://semver.org/). Randomly breaking public APIs is not an option. The module supports every `go.laravel.com` 0.3 release, and CI tests the lowest and newest of them.
+- **Consider our release cycle** - We try to follow [SemVer v2.0.0](https://semver.org/). Randomly breaking public APIs is not an option. The module supports every `go.laravel.com` 0.4 and 0.5 release, and CI tests the lowest and newest of them.
 
 - **One pull request per feature** - If you want to do more than one thing, send multiple pull requests.
 
