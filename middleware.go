@@ -37,8 +37,10 @@ import (
 // Like the framework's TrimStrings, the middleware transforms input that's already read at once,
 // and later input as it's read. It reads the body before the handler only when it must act first:
 // to reject the request, to dispatch [MaliciousInputFound], to run SkipKeyWhen, or to look for
-// uploads that aren't allowed. Input the middleware cleans is what r.Bind, r.Validate and r.Query
-// return. The raw body, which r.Body and r.JSON read, stays as the client sent it.
+// uploads that aren't allowed. Input the middleware cleans is what r.Bind, r.Validate, r.Query and
+// r.JSON return. A JSON body whose top level is a list or a single value is keyed 0, 1 and so on,
+// so the title of its first item is 0.title. The raw body, which r.Body reads, stays as the client
+// sent it.
 type CleanInput struct {
 	// Except lists the dot-notation keys to leave alone, such as bio or post.body. A key must
 	// match in full, so post doesn't skip post.body.
@@ -151,6 +153,10 @@ func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
 	}
 	// Binding shares nested values with the request's input, which the cleaner changes in place.
 	body = deepCopy(body).(map[string]any)
+	items := jsonItems(r)
+	for i, item := range items {
+		body[strconv.Itoa(i)] = item
+	}
 
 	// Uploads sit in the body next to its fields. They're listed, then left out of the input.
 	var files []string
@@ -186,6 +192,10 @@ func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
 	keys := cleaner.clean(sanitizedQuery)
 	cleaner.record = true
 	r.Transform(cleaner.transform)
+	if items != nil {
+		// r.JSON runs the transform each time it reads the body, so reading it now reports its keys.
+		items = jsonItems(r)
+	}
 	cleaner.mu.Lock()
 	cleaner.record = false
 	keys = append(keys, cleaner.recorded...)
@@ -210,6 +220,9 @@ func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
 		removeUploads(sanitizedBody)
 		for key, value := range sanitizedBody {
 			sanitizedQuery[key] = value
+		}
+		for i, item := range items {
+			sanitizedQuery[strconv.Itoa(i)] = item
 		}
 
 		err := event.Dispatch(r, MaliciousInputFound{
@@ -309,6 +322,24 @@ func isMultipart(r *web.Request) bool {
 	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type"))), "multipart/")
 }
 
+// jsonItems returns what r.JSON reads from a JSON body whose top level is a list or a single value,
+// which r.Bind can't read: the list's items, or the value as the only item. It returns nil for an
+// object, null, or any other body.
+func jsonItems(r *web.Request) []any {
+	var body any
+	if !r.IsJSON() || r.JSONInto(&body) != nil {
+		return nil
+	}
+	switch body := body.(type) {
+	case []any:
+		return body
+	case map[string]any, nil:
+		return nil
+	default:
+		return []any{body}
+	}
+}
+
 // uploadKeys returns the dot-notation keys of the uploads in input: photos.0 for the first file of
 // photos[], and user.avatar for user[avatar].
 func uploadKeys(value any, key string) []string {
@@ -356,6 +387,10 @@ func removeUploads(input map[string]any) {
 	}
 }
 
+// maxNesting is how many brackets deep the framework reads a query parameter. It leaves out
+// parameters nested deeper, and so does queryInput.
+const maxNesting = 64
+
 // queryInput nests the query string's parameters as the framework reads them: filter[name]
 // becomes filter.name, and tags[] a list.
 func queryInput(query url.Values) map[string]any {
@@ -365,6 +400,10 @@ func queryInput(query url.Values) map[string]any {
 			first, rest, _ := strings.Cut(name, "[")
 			segments := []string{first}
 			for rest != "" {
+				if len(segments) > maxNesting {
+					segments = nil
+					break
+				}
 				segment, after, ok := strings.Cut(rest, "]")
 				if !ok {
 					break

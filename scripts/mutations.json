@@ -166,5 +166,41 @@
         "file": "antixss.go",
         "old": "]+[\\p{L}\\d\\s]*\\n?\\z`)",
         "new": "]+\\p{L}*\\s*\\n?\\z`)"
+    },
+    {
+        "name": "JSON list left out of the early read",
+        "file": "middleware.go",
+        "old": "\titems := jsonItems(r)\n",
+        "new": "\titems := []any(nil)\n"
+    },
+    {
+        "name": "single JSON value left out",
+        "file": "middleware.go",
+        "old": "\t\treturn []any{body}\n",
+        "new": "\t\treturn nil\n"
+    },
+    {
+        "name": "JSON list keys not reported",
+        "file": "middleware.go",
+        "old": "\tif items != nil {\n",
+        "new": "\tif false {\n"
+    },
+    {
+        "name": "JSON list left out of the sanitized input",
+        "file": "middleware.go",
+        "old": "\t\t\tsanitizedQuery[strconv.Itoa(i)] = item\n",
+        "new": "\t\t\toriginal[strconv.Itoa(i)] = item\n"
+    },
+    {
+        "name": "query nested deeper than the framework reads",
+        "file": "middleware.go",
+        "old": "if len(segments) > maxNesting {",
+        "new": "if len(segments) > maxNesting+1 {"
+    },
+    {
+        "name": "query nesting capped a level early",
+        "file": "middleware.go",
+        "old": "if len(segments) > maxNesting {",
+        "new": "if len(segments) >= maxNesting {"
     }
 ]

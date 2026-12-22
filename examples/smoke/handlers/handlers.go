@@ -3,6 +3,8 @@
 package handlers
 
 import (
+	"encoding/json"
+
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -72,22 +74,34 @@ func Feedback(r *web.Request) *web.Response {
 type Order struct {
 	Customer string         `json:"customer"`
 	Note     *string        `json:"note"`
+	NoteHTML *string        `json:"note_html"`
 	Tags     []any          `json:"tags"`
 	Address  map[string]any `json:"address"`
 	Quantity int            `json:"quantity"`
 	Gift     bool           `json:"gift"`
 }
 
-// StoreOrder returns the bound order next to the raw body, which isn't cleaned.
+// StoreOrder returns the bound order next to the raw body, which isn't cleaned, as a handler that
+// checks a webhook's signature reads it.
 func StoreOrder(r *web.Request) *web.Response {
 	order, err := r.Bind[Order]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	raw, err := r.JSON[map[string]any]()
-	if err != nil {
+	var raw map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 		return web.Fail(err)
 	}
 
 	return web.JSON(map[string]any{"order": order, "raw": raw})
+}
+
+// ImportOrders decodes a JSON list of orders, as an import does.
+func ImportOrders(r *web.Request) *web.Response {
+	orders, err := r.JSON[[]Order]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{"orders": orders})
 }

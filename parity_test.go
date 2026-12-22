@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
+	"go.laravel.com/webtest"
 
 	xssprotection "github.com/protonemedia/laravel-go-xss-protection"
 )
@@ -24,7 +26,7 @@ import (
 type phpCase struct {
 	Name    string `json:"name"`
 	Request struct {
-		Body         map[string]any `json:"body"`
+		Body         any            `json:"body"`
 		Form         bool           `json:"form"`
 		Query        map[string]any `json:"query"`
 		SkipHTMLKeys bool           `json:"skip_html_keys"`
@@ -53,7 +55,8 @@ type echoQuery struct {
 }
 
 // echo returns the query string merged with the body, with the body winning, as PHP's
-// $request->all(). A query parameter the middleware cleaned reads as nil.
+// $request->all(). A query parameter the middleware cleaned reads as nil. A JSON body whose top
+// level is a list or a single value sits under the keys 0, 1 and so on, as r.JSON keys it.
 func echo(r *web.Request) *web.Response {
 	query, err := r.Query[echoQuery]()
 	if err != nil {
@@ -74,6 +77,18 @@ func echo(r *web.Request) *web.Response {
 	}
 	for key, value := range body {
 		input[key] = value
+	}
+	var decoded any
+	if r.JSONInto(&decoded) == nil {
+		switch decoded := decoded.(type) {
+		case map[string]any:
+		case []any:
+			for i, item := range decoded {
+				input[strconv.Itoa(i)] = item
+			}
+		default:
+			input["0"] = decoded
+		}
 	}
 
 	return web.JSON(map[string]any{"input": input})
@@ -141,9 +156,25 @@ func TestTheMiddlewareMatchesLaravelPHP(t *testing.T) {
 			if len(c.Request.Query) > 0 {
 				path += "?" + formValues(c.Request.Query).Encode()
 			}
-			response := client.PostJSON(path, c.Request.Body)
-			if c.Request.Form {
-				response = client.Post(path, formValues(c.Request.Body))
+			var response *webtest.Response
+			switch {
+			case c.Request.Form:
+				response = client.Post(path, formValues(c.Request.Body.(map[string]any)))
+			case c.Request.Body == nil:
+				// PHP sends an empty list as the body of a case without one.
+				response = client.PostJSON(path, []any{})
+			default:
+				response = client.PostJSON(path, c.Request.Body)
+			}
+
+			// PHP's $request->all() holds a list's items under the keys 0, 1 and so on, and encodes
+			// input with only those keys as a JSON list.
+			if list, ok := c.Input.([]any); ok {
+				keyed := map[string]any{}
+				for i, item := range list {
+					keyed[strconv.Itoa(i)] = item
+				}
+				c.Input = keyed
 			}
 
 			var input any
