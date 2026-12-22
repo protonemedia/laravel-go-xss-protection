@@ -596,6 +596,22 @@ func TestTheEventHoldsTheItemsOfAJSONList(t *testing.T) {
 	})
 }
 
+// The framework reads a query parameter nested up to 64 brackets deep and leaves out deeper ones,
+// so the event leaves them out too.
+func TestQueryParametersNestedTooDeepAreLeftOut(t *testing.T) {
+	client := newApp(t, xssprotection.CleanInput{}, func(cfg *xssprotection.Config) { cfg.DispatchEventOnMaliciousInput = true })
+	dispatched := eventtest.New(client)
+
+	read, left := "a"+strings.Repeat("[b]", 64), "c"+strings.Repeat("[d]", 65)
+	client.PostJSON("/api/echo?"+read+"=%3Cscript%3Ex%3C/script%3E&"+left+"=%3Cscript%3Ex%3C/script%3E", map[string]any{}).AssertOK()
+
+	dispatched.AssertDispatched(func(e xssprotection.MaliciousInputFound) bool {
+		_, found := e.OriginalInput["c"]
+
+		return slices.Equal(e.SanitizedKeys, []string{"a" + strings.Repeat(".b", 64)}) && !found
+	})
+}
+
 func TestPasswordFieldsAreLeftAlone(t *testing.T) {
 	newApp(t, xssprotection.CleanInput{}, nil).
 		PostJSON("/api/echo", map[string]any{

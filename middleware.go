@@ -387,6 +387,10 @@ func removeUploads(input map[string]any) {
 	}
 }
 
+// maxNesting is how many brackets deep the framework reads a query parameter. It leaves out
+// parameters nested deeper, and so does queryInput.
+const maxNesting = 64
+
 // queryInput nests the query string's parameters as the framework reads them: filter[name]
 // becomes filter.name, and tags[] a list.
 func queryInput(query url.Values) map[string]any {
@@ -396,6 +400,10 @@ func queryInput(query url.Values) map[string]any {
 			first, rest, _ := strings.Cut(name, "[")
 			segments := []string{first}
 			for rest != "" {
+				if len(segments) > maxNesting {
+					segments = nil
+					break
+				}
 				segment, after, ok := strings.Cut(rest, "]")
 				if !ok {
 					break
