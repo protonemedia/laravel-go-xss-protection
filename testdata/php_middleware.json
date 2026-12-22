@@ -472,5 +472,88 @@
             "comment": "hello"
         },
         "sanitized_keys": []
+    },
+    {
+        "name": "list body",
+        "request": {
+            "body": [
+                {
+                    "title": "ok",
+                    "body": "<script>alert('xss')</script>"
+                },
+                {
+                    "title": "<img src=x onerror=alert(1)>",
+                    "count": 2
+                }
+            ]
+        },
+        "status": 200,
+        "input": [
+            {
+                "title": "ok",
+                "body": null
+            },
+            {
+                "title": null,
+                "count": 2
+            }
+        ],
+        "sanitized_keys": [
+            "0.body",
+            "1.title"
+        ]
+    },
+    {
+        "name": "single value body",
+        "request": {
+            "body": "Hello <script>alert('xss')</script>world"
+        },
+        "status": 200,
+        "input": [
+            null
+        ],
+        "sanitized_keys": [
+            "0"
+        ]
+    },
+    {
+        "name": "skipped keys in a list body",
+        "request": {
+            "body": [
+                {
+                    "intro_html": "<script>alert('xss')</script>",
+                    "intro": "<script>alert('xss')</script>"
+                }
+            ],
+            "skip_html_keys": true
+        },
+        "status": 200,
+        "input": [
+            {
+                "intro_html": "<script>alert('xss')</script>",
+                "intro": null
+            }
+        ],
+        "sanitized_keys": [
+            "0.intro"
+        ]
+    },
+    {
+        "name": "terminated list body",
+        "request": {
+            "body": [
+                {
+                    "comment": "<script>alert('xss')</script>"
+                }
+            ],
+            "options": {
+                "terminate_request_on_malicious_input": true
+            }
+        },
+        "status": 403,
+        "input": null,
+        "sanitized_keys": [
+            "0.comment"
+        ]
     }
 ]

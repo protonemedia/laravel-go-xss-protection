@@ -578,6 +578,24 @@ func TestInputIsCleanedAndTheRawBodyIsNot(t *testing.T) {
 	}
 }
 
+// The event holds a JSON list's items under the keys 0, 1 and so on, as r.JSON keys them.
+func TestTheEventHoldsTheItemsOfAJSONList(t *testing.T) {
+	client := newApp(t, xssprotection.CleanInput{}, func(cfg *xssprotection.Config) { cfg.DispatchEventOnMaliciousInput = true })
+	dispatched := eventtest.New(client)
+
+	client.PostJSON("/api/json?search=hello", []any{"hello", map[string]any{"body": malicious, "title": "ok"}}).AssertOK()
+
+	dispatched.AssertDispatched(func(e xssprotection.MaliciousInputFound) bool {
+		original, _ := e.OriginalInput["1"].(map[string]any)
+		sanitized, _ := e.SanitizedInput["1"].(map[string]any)
+
+		return slices.Equal(e.SanitizedKeys, []string{"1.body"}) &&
+			e.OriginalInput["0"] == "hello" && original["body"] == malicious &&
+			e.SanitizedInput["0"] == "hello" && sanitized["title"] == "ok" && sanitized["body"] == nil &&
+			e.SanitizedInput["search"] == "hello"
+	})
+}
+
 func TestPasswordFieldsAreLeftAlone(t *testing.T) {
 	newApp(t, xssprotection.CleanInput{}, nil).
 		PostJSON("/api/echo", map[string]any{

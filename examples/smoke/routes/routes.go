@@ -28,9 +28,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Post("/orders", handlers.StoreOrder)
-	route.Post("/strict/orders", handlers.StoreOrder).Middleware(xssprotection.CleanInput{
+	route.Post("/orders/import", handlers.ImportOrders)
+
+	strict := xssprotection.CleanInput{
 		Configure: func(cfg *xssprotection.Config) {
 			cfg.TerminateRequestOnMaliciousInput = true
 		},
-	})
+	}
+	route.Post("/strict/orders", handlers.StoreOrder).Middleware(strict)
+	route.Post("/strict/orders/import", handlers.ImportOrders).Middleware(strict)
 }

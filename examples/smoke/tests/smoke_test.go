@@ -98,11 +98,32 @@ func TestNestedJSONIsCleanedAndReportedFromTheQueue(t *testing.T) {
 	})
 }
 
+func TestAJSONListIsCleanedAndReportedFromTheQueue(t *testing.T) {
+	client := tests.New(t)
+	jobs := queuetest.New(client)
+
+	client.PostJSON("/api/orders/import", []any{
+		map[string]any{"customer": "Tom & Jerry", "note_html": "<p>Gift</p>" + script},
+		map[string]any{"customer": "Zoë", "note": "<img src=x onerror=alert(1)>"},
+	}).
+		AssertOK().
+		AssertJSONPath("orders.0.customer", "Tom & Jerry").
+		AssertJSONPath("orders.0.note_html", "<p>Gift</p>"+script).
+		AssertJSONPath("orders.1.customer", "Zoë").
+		AssertJSONPath("orders.1.note", nil)
+
+	jobs.AssertPushed(func(job queuetest.Job[listeners.ReportAttack]) bool {
+		return slices.Equal(job.Job.Keys, []string{"1.note"}) && job.Job.Path == "/api/orders/import"
+	})
+}
+
 func TestAStrictRouteRejectsMaliciousInput(t *testing.T) {
 	client := tests.New(t)
 
 	client.PostJSON("/api/strict/orders", map[string]any{"customer": script}).AssertForbidden()
 	client.PostJSON("/api/strict/orders", map[string]any{"customer": "Taylor"}).AssertOK()
+	client.PostJSON("/api/strict/orders/import", []any{map[string]any{"customer": "Taylor"}, map[string]any{"customer": script}}).AssertForbidden()
+	client.PostJSON("/api/strict/orders/import", []any{map[string]any{"customer": "Taylor"}}).AssertOK()
 }
 
 func TestCommandsCleanWithTheApplicationsSettings(t *testing.T) {

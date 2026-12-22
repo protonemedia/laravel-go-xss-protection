@@ -153,6 +153,10 @@ func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
 	}
 	// Binding shares nested values with the request's input, which the cleaner changes in place.
 	body = deepCopy(body).(map[string]any)
+	items := jsonItems(r)
+	for i, item := range items {
+		body[strconv.Itoa(i)] = item
+	}
 
 	// Uploads sit in the body next to its fields. They're listed, then left out of the input.
 	var files []string
@@ -188,6 +192,10 @@ func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
 	keys := cleaner.clean(sanitizedQuery)
 	cleaner.record = true
 	r.Transform(cleaner.transform)
+	if items != nil {
+		// r.JSON runs the transform each time it reads the body, so reading it now reports its keys.
+		items = jsonItems(r)
+	}
 	cleaner.mu.Lock()
 	cleaner.record = false
 	keys = append(keys, cleaner.recorded...)
@@ -212,6 +220,9 @@ func (m CleanInput) Handle(r *web.Request, next web.Next) *web.Response {
 		removeUploads(sanitizedBody)
 		for key, value := range sanitizedBody {
 			sanitizedQuery[key] = value
+		}
+		for i, item := range items {
+			sanitizedQuery[strconv.Itoa(i)] = item
 		}
 
 		err := event.Dispatch(r, MaliciousInputFound{
@@ -309,6 +320,24 @@ func (c *inputCleaner) clean(input map[string]any) []string {
 
 func isMultipart(r *web.Request) bool {
 	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Type"))), "multipart/")
+}
+
+// jsonItems returns what r.JSON reads from a JSON body whose top level is a list or a single value,
+// which r.Bind can't read: the list's items, or the value as the only item. It returns nil for an
+// object, null, or any other body.
+func jsonItems(r *web.Request) []any {
+	var body any
+	if !r.IsJSON() || r.JSONInto(&body) != nil {
+		return nil
+	}
+	switch body := body.(type) {
+	case []any:
+		return body
+	case map[string]any, nil:
+		return nil
+	default:
+		return []any{body}
+	}
 }
 
 // uploadKeys returns the dot-notation keys of the uploads in input: photos.0 for the first file of

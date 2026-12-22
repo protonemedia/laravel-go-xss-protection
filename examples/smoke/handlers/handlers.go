@@ -74,6 +74,7 @@ func Feedback(r *web.Request) *web.Response {
 type Order struct {
 	Customer string         `json:"customer"`
 	Note     *string        `json:"note"`
+	NoteHTML *string        `json:"note_html"`
 	Tags     []any          `json:"tags"`
 	Address  map[string]any `json:"address"`
 	Quantity int            `json:"quantity"`
@@ -93,4 +94,14 @@ func StoreOrder(r *web.Request) *web.Response {
 	}
 
 	return web.JSON(map[string]any{"order": order, "raw": raw})
+}
+
+// ImportOrders decodes a JSON list of orders, as an import does.
+func ImportOrders(r *web.Request) *web.Response {
+	orders, err := r.JSON[[]Order]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return web.JSON(map[string]any{"orders": orders})
 }
