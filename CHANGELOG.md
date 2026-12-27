@@ -2,6 +2,10 @@
 
 All notable changes to `laravel-go-xss-protection` will be documented in this file.
 
+## [Unreleased](https://github.com/protonemedia/laravel-go-xss-protection/compare/v0.1.0-beta.2...main)
+
+- Support Laravel Go 0.6 and 0.7. The module still works with Laravel Go 0.4 and 0.5, so `go.mod` keeps requiring `go.laravel.com` v0.4.0 or higher.
+
 ## v0.1.0-beta.2 - 2026-12-22
 
 The second beta of XSS Protection for Laravel Go. Releases before 1.0 may include breaking changes to its API.
