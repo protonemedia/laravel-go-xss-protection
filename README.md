@@ -14,7 +14,7 @@ You may find the documentation at [https://protone.media/open-source-docs/larave
 The module is in beta, so the command names its version:
 
 ```bash
-go get github.com/protonemedia/laravel-go-xss-protection@v0.1.0-beta.2
+go get github.com/protonemedia/laravel-go-xss-protection@v0.1.0-beta.3
 ```
 
 The package requires Go 1.27 or higher and Laravel Go 0.4 through 0.7. Add `xssprotection.New()` to the `Packages` of your application and the `CleanInput` middleware to your routes, as the [installation guide](https://protone.media/open-source-docs/laravel-xss-protection/installation) describes.
